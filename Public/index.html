@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BLANC MANGER CACA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #0b0b0b;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body.in-game-mode {
+            background-color: #0b0b0b !important;
+        }
+
+        body.in-game-mode .background-photos-container {
+            display: none !important;
+        }
+
+        .background-photos-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            background-color: #0b0b0b;
+        }
+
+        .bg-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transition: opacity 5s ease-in-out;
+        }
+
+        .bg-slide.active {
+            opacity: 0.15;
+        }
+
+        .navbar {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 60px;
+            max-width: 1360px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-family: 'Instrument Serif', serif;
+            font-style: italic;
+            font-size: 26px;
+            letter-spacing: 0.5px;
+        }
+
+        .logo-white { color: #ffffff; }
+        .logo-green { color: #ccff00; }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+        }
+
+        .nav-links a {
+            color: #a0a0a0;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-links a:hover {
+            color: #ffffff;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-yellow {
+            background-color: #ccff00;
+            color: #0b0b0b;
+            border: none;
+            padding: 12px 26px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, background-color 0.2s, opacity 0.2s;
+        }
+
+        .btn-yellow:hover {
+            background-color: #b3e600;
+            transform: translateY(-1px);
+        }
+
+        .btn-yellow:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-replace {
+            background-color: rgba(255, 77, 77, 0.14);
+            color: #ff6b6b;
+            border: 1px solid rgba(255, 77, 77, 0.45);
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, background-color 0.2s, opacity 0.2s;
+        }
+
+        .btn-replace:hover:not(:disabled) {
+            background-color: rgba(255, 77, 77, 0.26);
+            transform: translateY(-1px);
+        }
+
+        .btn-replace:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-red {
+            background-color: #ff4d4d;
+            color: #ffffff;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            position: fixed;
+            top: 14px;
+            right: 18px;
+            z-index: 120;
+            box-shadow: 0 4px 15px rgba(255, 77, 77, 0.3);
+        }
+        .btn-red:hover {
+            background-color: #e03b3b;
+        }
+
+        .burger-btn {
+            position: fixed;
+            top: 14px;
+            left: 18px;
+            width: 38px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(22, 22, 22, 0.9);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            z-index: 120;
+        }
+
+        .burger-btn span {
+            display: block;
+            width: 18px;
+            height: 2px;
+            border-radius: 2px;
+            background-color: #ffffff;
+        }
+
+        .burger-btn:hover {
+            border-color: #ccff00;
+        }
+
+        .hero-container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 40px 60px;
+            min-height: calc(100vh - 100px);
+        }
+
+        .hero-content {
+            max-width: 580px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #a0a0a0;
+            margin-bottom: 24px;
+        }
+
+        .hero-content h1 {
+            font-size: 52px;
+            line-height: 1.05;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            margin-bottom: 24px;
+        }
+
+        .hero-content h1 .highlight {
+            font-family: 'Instrument Serif', serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 64px;
+            color: #ccff00;
+        }
+
+        .hero-content p {
+            color: #9e9e9e;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 36px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+        }
+
+        .btn-outline {
+            background: rgba(255, 255, 255, 0.03);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 26px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .btn-outline:hover {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .hero-visual {
+            position: relative;
+            width: 440px;
+            height: 380px;
+        }
+
+        .card-mockup {
+            position: absolute;
+            width: 260px;
+            min-height: 150px;
+            padding: 24px;
+            border-radius: 18px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-type {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .card-black {
+            background-color: #161616;
+            color: #ffffff;
+            border: 1px solid #2a2a2a;
+            top: 0;
+            left: 10px;
+            transform: rotate(-6deg);
+            z-index: 1;
+        }
+
+        .card-black .card-type { color: #888888; }
+        .card-black p { font-size: 15px; font-weight: 800; text-transform: uppercase; line-height: 1.3; }
+
+        .card-offset-1 {
+            background-color: #f4f4f4;
+            color: #111111;
+            bottom: 10px;
+            left: 10px;
+            transform: rotate(-2deg);
+            z-index: 2;
+        }
+
+        .card-offset-2 {
+            background-color: #f4f4f4;
+            color: #111111;
+            top: 100px;
+            right: 0;
+            transform: rotate(4deg);
+            z-index: 3;
+        }
+
+        .rules-section {
+            position: relative;
+            z-index: 1;
+            max-width: 1280px;
+            margin: 0 auto 80px;
+            padding: 40px 60px;
+        }
+
+        .rules-header { margin-bottom: 32px; }
+        .rules-header h2 { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+
+        .rules-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .rule-step {
+            background: rgba(22, 22, 22, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 28px;
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #ccff00;
+            color: #0b0b0b;
+            font-weight: 800;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .rule-step h3 { font-size: 18px; margin-bottom: 10px; color: #ffffff; }
+        .rule-step p { font-size: 14px; color: #9e9e9e; line-height: 1.5; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 150;
+            padding: 20px;
+        }
+
+        .modal-card {
+            background: #161616;
+            padding: 32px;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 420px;
+            border: 1px solid #2e2e2e;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+            text-align: center;
+        }
+
+        .modal-card h2 { margin-bottom: 20px; font-size: 20px; }
+
+        .avatar-circle-wrapper {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid #ccff00;
+            background: #2e2e2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 38px;
+            font-weight: 800;
+            color: #ccff00;
+        }
+
+        #camera-stream, #photo-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #camera-stream { transform: scaleX(-1); }
+
+        .modal-card input[type="text"],
+        .modal-card select,
+        .modal-card textarea {
+            width: 100%;
+            padding: 13px 16px;
+            margin-bottom: 6px;
+            border-radius: 12px;
+            border: 1px solid #333;
+            background: #222;
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .modal-card input[type="text"]:focus,
+        .modal-card textarea:focus {
+            outline: none;
+            border-color: #ccff00;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 0;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        .btn-group button { 
+            flex: 1; 
+            border-radius: 0 !important;
+            border: none !important;
+            background: #222;
+            color: #888;
+        }
+        .btn-group button.btn-yellow {
+            background-color: #ccff00 !important;
+            color: #0b0b0b !important;
+            font-weight: 800;
+        }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: #9e9e9e;
+            font-size: 13px;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-top: 8px;
+            display: inline-block;
+        }
+        .link-btn:hover { color: #ffffff; }
+
+        #players-list {
+            list-style: none;
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        #players-list li {
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.05);
+            margin-bottom: 8px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+        }
+
+        .online-players-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 8px 16px;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow-x: auto;
+            width: 100%;
+            max-width: 100%;
+            flex-shrink: 0;
+        }
+
+        .online-player-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .online-player-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .player-outcome-tag {
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1.1;
+            min-height: 11px;
+        }
+
+        .player-outcome-tag.win {
+            color: #ccff00;
+        }
+
+        .player-outcome-tag.lose {
+            color: #ff6b6b;
+        }
+
+        .online-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #2e2e2e;
+            color: #ccff00;
+            font-size: 12px;
+            font-weight: 800;
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes winner-fullscreen-epic {
+            0% { transform: scale(1); box-shadow: 0 0 10px #ccff00; border-color: #ccff00; z-index: 9999; }
+            50% { transform: scale(7.5); box-shadow: 0 0 80px #ccff00, 0 0 140px rgba(204, 255, 0, 0.7); border-color: #ffffff; z-index: 9999; }
+            100% { transform: scale(1); box-shadow: 0 0 15px #ccff00; border-color: #ccff00; z-index: 10; }
+        }
+
+        @keyframes outcome-blink {
+            0% {
+                opacity: 1;
+                text-shadow: 0 0 12px currentColor;
+                transform: scale(1.02);
+            }
+            50% {
+                opacity: 0.35;
+                text-shadow: 0 0 24px currentColor;
+                transform: scale(1.06);
+            }
+            100% {
+                opacity: 1;
+                text-shadow: 0 0 12px currentColor;
+                transform: scale(1.02);
+            }
+        }
+
+        #round-outcome-text {
+            width: 100%;
+            max-width: 100%;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        #round-outcome-text.outcome-blinking {
+            animation: outcome-blink 1.2s ease-in-out infinite;
+        }
+
+        .online-avatar.winner-epic-anim {
+            animation: winner-fullscreen-epic 2.2s ease-in-out forwards;
+            position: relative;
+        }
+
+        @keyframes endless-glow {
+            0% { border-color: #ccff00; box-shadow: 0 0 15px #ccff00, 0 0 30px rgba(204,255,0,0.5); transform: scale(1.15); }
+            50% { border-color: #ffffff; box-shadow: 0 0 30px #ffffff, 0 0 60px rgba(255,255,255,0.8); transform: scale(1.25); }
+            100% { border-color: #ccff00; box-shadow: 0 0 15px #ccff00, 0 0 30px rgba(204,255,0,0.5); transform: scale(1.15); }
+        }
+
+        .online-avatar.winner-endless-sparkle {
+            animation: endless-glow 1.2s ease-in-out infinite;
+            z-index: 50;
+            border: 3px solid #ccff00;
+        }
+
+        @keyframes winner-card-blink {
+            0% {
+                border-color: #ccff00;
+                box-shadow: 0 0 15px #ccff00, 0 0 28px rgba(204, 255, 0, 0.55);
+                transform: scale(1.02);
+            }
+            50% {
+                border-color: #ffffff;
+                box-shadow: 0 0 28px #ccff00, 0 0 50px rgba(204, 255, 0, 0.9);
+                transform: scale(1.06);
+            }
+            100% {
+                border-color: #ccff00;
+                box-shadow: 0 0 15px #ccff00, 0 0 28px rgba(204, 255, 0, 0.55);
+                transform: scale(1.02);
+            }
+        }
+
+        .submitted-card.winner-card-glow {
+            animation: winner-card-blink 1.2s ease-in-out infinite;
+            background-color: #ffffff;
+            z-index: 20;
+        }
+
+        #game-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100dvh;
+            background-color: #0b0b0b;
+            z-index: 90;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px 20px 18px;
+            overflow: hidden;
+        }
+
+        .game-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 0 56px;
+            flex-shrink: 0;
+        }
+
+        .game-top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 36px;
+        }
+
+        .game-main-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-evenly;
+            flex: 1;
+            min-height: 0;
+            gap: 10px;
+            max-width: 950px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .turn-indicator {
+            font-size: 15px;
+            font-weight: 700;
+            color: #ccff00;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .black-card-display {
+            background-color: #161616;
+            color: #ffffff;
+            border: 2px solid #333;
+            width: 100%;
+            max-width: 520px;
+            min-height: 118px;
+            padding: 14px 20px 16px;
+            border-radius: 18px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .black-card-display span { 
+            font-size: 10px; 
+            font-weight: 700; 
+            color: #888; 
+            letter-spacing: 1px; 
+            text-align: center;
+            margin-bottom: 0;
+        }
+        
+        .black-card-display p {
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1.3;
+            text-transform: uppercase;
+            text-align: center;
+            margin-top: -2px;
+        }
+
+        @keyframes card-appear {
+            0% { opacity: 0; transform: scale(0.7); }
+            60% { opacity: 1; transform: scale(1.08); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .white-card-choice.new-card-anim {
+            animation: card-appear 1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes minus-one-fade {
+            0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+            25% { opacity: 1; transform: translateY(0) scale(1.04); }
+            75% { opacity: 1; transform: translateY(-4px) scale(1); }
+            100% { opacity: 0; transform: translateY(-10px) scale(0.96); }
+        }
+
+        .minus-one-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 15, 15, 0.92);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ff4d4d;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            z-index: 20;
+            pointer-events: none;
+            animation: minus-one-fade 1.6s ease-in-out forwards;
+        }
+
+        .white-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+
+        .white-card-choice {
+            position: relative;
+            background-color: #f4f4f4;
+            color: #111;
+            padding: 14px 14px;
+            border-radius: 14px;
+            min-height: 95px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .white-card-choice p {
+            text-align: center;
+            width: 100%;
+        }
+
+        .white-card-choice:hover {
+            transform: translateY(-3px);
+            background-color: #ffffff;
+            box-shadow: 0 10px 25px rgba(204, 255, 0, 0.2);
+        }
+
+        .white-card-choice.selected {
+            border-color: #ccff00;
+            background-color: #fff;
+            box-shadow: 0 0 15px rgba(204, 255, 0, 0.4);
+        }
+
+        .hand-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+            margin-top: 14px;
+        }
+
+        .submitted-cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .submitted-card {
+            background-color: #f4f4f4;
+            color: #111;
+            width: 210px;
+            min-height: 115px;
+            padding: 14px 14px 10px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 3px solid transparent;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .submitted-card p {
+            margin: auto 0;
+            text-align: center;
+            width: 100%;
+            line-height: 1.3;
+        }
+
+        .submitted-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(204, 255, 0, 0.2);
+        }
+
+        .submitted-card.hidden-card {
+            background-color: rgba(255, 255, 255, 0.03);
+            color: rgba(255, 255, 255, 0.3);
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .is-judge .submitted-card.hidden-card:hover {
+            background-color: rgba(255, 255, 255, 0.06);
+            border-color: #ccff00;
+        }
+
+        .card-author-label {
+            font-size: 11px;
+            color: #555555;
+            font-weight: 800;
+            text-align: center;
+            width: 100%;
+            margin-top: auto;
+            padding-top: 6px;
+        }
+
+        @media (max-width: 768px) {
+            .navbar { padding: 16px 20px; }
+            .hero-container { flex-direction: column; padding: 20px 16px; gap: 30px; text-align: center; }
+            .hero-content h1 { font-size: 36px; }
+            .hero-content h1 .highlight { font-size: 44px; }
+            .hero-buttons { justify-content: center; flex-direction: column; }
+            .hero-visual { display: none; }
+            .rules-section { padding: 20px 16px; }
+            .rules-grid { grid-template-columns: 1fr; }
+            
+            #game-screen { padding: 12px 12px 14px; }
+            .game-header { padding: 0 44px; gap: 8px; }
+            .online-players-bar { width: 100%; max-width: 100%; justify-content: center; }
+            .black-card-display { min-height: 96px; padding: 10px 14px 12px; gap: 6px; }
+            .black-card-display p { font-size: 16px; line-height: 1.25; }
+            .white-cards-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .white-card-choice { min-height: 78px; padding: 10px; font-size: 12px; justify-content: center; align-items: center; text-align: center; }
+            .submitted-cards-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .submitted-card { width: 100%; min-height: 85px; padding: 10px 10px 8px; font-size: 12px; justify-content: center; align-items: center; text-align: center; }
+        }
+</style>
+</head>
+<body>
+
+    <div class="background-photos-container" id="slideshow-bg"></div>
+
+    <header class="navbar">
+        <div class="logo">
+            <span class="logo-white">BLANC MANGER</span> <span class="logo-green">CACA</span>
+        </div>
+        <nav class="nav-links">
+            <a href="#comment-ca-marche">Comment ça marche ?</a>
+        </nav>
+        <div class="nav-actions">
+            <button type="button" class="btn-yellow" id="nav-jouer-btn">Jouer</button>
+        </div>
+    </header>
+
+    <main class="hero-container">
+        <div class="hero-content">
+            <div class="badge">JEU DE SOIRÉE • 3 À 10 JOUEURS • MADE BY GLACE</div>
+            <h1>Une phrase<br></span>un trou ...<br><span class="highlight">Et des réponses<br></span>de bâtard fou.</h1>
+            <p>Écris tes cartes, lance une partie. À chaque manche, une phrase à trou, une réponse par joueur, et un raclo qui juge.</p>
+            
+            <div class="hero-buttons">
+                <button type="button" class="btn-yellow" id="main-jouer-btn">Jouer →</button>
+                <button type="button" class="btn-outline" id="main-ecrire-btn">Créer des cartes</button>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <div class="card-mockup card-black">
+                <span class="card-type">PHRASE</span>
+                <p>TU PEUX PAS RÉUSSIR TA VIE EN 2027, SI T'ES PAS CAPABLE DE ...</p>
+            </div>
+            <div class="card-mockup card-offset-1">
+                <span class="card-type">RÉPONSE</span>
+                <p>Faucher une vieille.</p>
+            </div>
+            <div class="card-mockup card-offset-2">
+                <span class="card-type">RÉPONSE</span>
+                <p>T'exploser le paff sur un snap de ta cousine.</p>
+            </div>
+        </div>
+    </main>
+
+    <section id="comment-ca-marche" class="rules-section">
+        <div class="rules-header">
+            <h2>Comment ça marche ?</h2>
+        </div>
+        <div class="rules-grid">
+            <div class="rule-step">
+                <span class="step-number">1</span>
+                <h3>Le juge lit une phrase</h3>
+                <p>Créer ou rejoins une partie. Celui qui la créer commence juge. Il lit une phrase à haute voix et lance la manche.</p>
+            </div>
+            <div class="rule-step">
+                <span class="step-number">2</span>
+                <h3>Tu choisis ta meilleure réponse</h3>
+                <p>À chaque tour, tu as quatre cartes. À toi de choisir la plus drôle (ou la plus cohérente) en fonction du contexte.</p>
+            </div>
+            <div class="rule-step">
+                <span class="step-number">3</span>
+                <h3>La plus drôle l'emporte</h3>
+                <p>Le juge de la manche lit les propositions anonymes une à une et vote pour la meilleure. Le gagnant devient juge.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal Connexion / Salon -->
+    <div id="modal-container" class="modal-overlay" style="display:none;">
+        <div class="modal-card">
+            <h2 id="modal-title">Rejoindre la partie</h2>
+
+            <div class="avatar-circle-wrapper" id="avatar-container">
+                <span id="avatar-initials">?</span>
+                <video id="camera-stream" autoplay playsinline style="display:none;"></video>
+                <img id="photo-preview" style="display:none;" alt="Aperçu">
+            </div>
+            <canvas id="photo-canvas" width="300" height="300" style="display:none;"></canvas>
+
+            <button type="button" id="snap-btn" class="btn-outline" style="width:100%; margin-bottom:14px; padding:9px 16px; font-size:13px;">📸 Prendre la photo</button>
+
+            <input type="text" id="pseudo-input" placeholder="Ton pseudo..." maxlength="15">
+
+            <div class="btn-group" style="margin-top: 10px;">
+                <button type="button" id="mode-create-btn" class="btn-yellow">Créer</button>
+                <button type="button" id="mode-join-btn" class="btn-outline">Rejoindre</button>
+            </div>
+
+            <input type="text" id="room-code-input" inputmode="numeric" pattern="[0-9]*" placeholder="Code du salon (ex: 48291)..." maxlength="5" style="display:none; margin-top:10px;">
+
+            <button type="button" id="continue-btn" class="btn-yellow" style="width:100%; margin-top:10px;">Créer le salon →</button>
+
+            <div>
+                <button type="button" id="close-modal" class="link-btn" style="color:#666; text-decoration:none; margin-top:14px;">Annuler</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Création de Cartes -->
+    <div id="cards-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-card">
+            <h2>Ajouter une carte</h2>
+            <p id="cards-counter" style="font-size:12px; color:#ccff00; margin-bottom:14px;">Chargement de la banque...</p>
+            
+            <select id="card-type-select">
+                <option value="white">Carte Blanche (Réponse)</option>
+                <option value="black">Carte Noire (Phrase à trou)</option>
+            </select>
+
+            <textarea id="card-text-input" rows="3" placeholder="Écris ton texte ici... (utilises ... pour les trous)"></textarea>
+            <div style="font-size: 11px; color: #777; margin-bottom: 12px; text-align: left; padding-left: 4px;">Fais pas de faute fdp</div>
+            
+            <button type="button" id="save-card-btn" class="btn-yellow" style="width:100%;">Enregistrer la carte</button>
+            <p id="card-feedback" style="font-size:12px; margin-top:10px; color:#ccff00; min-height:16px;"></p>
+
+            <button type="button" id="close-cards-modal" class="link-btn" style="color:#666; text-decoration:none; margin-top:10px;">Fermer</button>
+        </div>
+    </div>
+
+    <!-- Modal du menu burger en jeu -->
+    <div id="burger-notice-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-card">
+            <p style="font-size: 18px; font-weight: 800; color: #ffffff; line-height: 1.4;">Retourne jouer fdp, t'es bête ou quoi</p>
+            <button type="button" id="close-burger-notice" class="btn-yellow" style="width:100%; margin-top:20px;">OK</button>
+        </div>
+    </div>
+
+    <!-- Salon d'attente (Lobby) -->
+    <div id="lobby-screen" class="modal-overlay" style="display:none;">
+        <div class="modal-card">
+            <h2>Salon : <span id="display-room-code" style="color:#ccff00;"></span></h2>
+            <h3 style="font-size:14px; color:#aaa;">Joueurs en ligne :</h3>
+            <ul id="players-list"></ul>
+            <button type="button" id="start-game-btn" class="btn-yellow" style="display:none; width:100%; margin-top:15px;">Commencer la partie</button>
+            <button type="button" id="leave-lobby-btn" class="link-btn" style="color:#ff4d4d; text-decoration:none; margin-top:12px;">Quitter le salon</button>
+        </div>
+    </div>
+
+    <!-- ÉCRAN DE JEU (Plateau figé sans scroll) -->
+    <div id="game-screen">
+        <button type="button" class="burger-btn" id="game-burger-btn" aria-label="Menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <button type="button" class="btn-red" id="end-game-btn">Fin</button>
+
+        <div class="game-header">
+            <div class="game-top-bar">
+                <div class="logo" style="font-size: 22px;">
+                    <span class="logo-white">BLANC MANGER</span> <span class="logo-green">CACA</span>
+                </div>
+            </div>
+            
+            <div class="online-players-bar" id="online-players-bar"></div>
+        </div>
+            <div class="turn-indicator" id="turn-indicator-text" style="margin: 8px auto 0;"></div>
+            <div class="turn-indicator" id="round-outcome-text" style="margin: 30px auto 4px; min-height: 20px;"></div>
+
+            <div class="game-main-area">
+            <div class="black-card-display">
+                <span class="card-type">PHRASE</span>
+                <p id="current-black-card-text">Chargement de la phrase...</p>
+                <button type="button" id="show-black-card-btn" class="btn-yellow" style="display:none; margin-top:4px; padding: 10px 20px;">📢 Lancer la manche</button>
+            </div>
+
+            <div id="player-hand-section" style="width: 100%; text-align: center;">
+                <p id="hand-title" style="font-size: 13px; color: #aaa; margin-bottom: 10px;">Choisis la meilleure (4 par joueur) :</p>
+                <div class="white-cards-grid" id="white-cards-hand"></div>
+                <div class="hand-actions" id="hand-actions">
+                    <button type="button" id="submit-card-btn" class="btn-yellow" style="padding: 12px 32px;" disabled>Valider ma carte</button>
+                    <button type="button" id="replace-card-btn" class="btn-replace" style="padding: 12px 24px;" disabled>Remplacer (-1 pt)</button>
+                </div>
+                <p id="waiting-submission-text" style="color:#ccff00; font-weight:700; font-size:15px; margin-top:18px; display:none;">Carte envoyée ! En attente du juge...</p>
+            </div>
+
+            <div id="judging-section" style="display: none; width: 100%; text-align: center;">
+                <p id="judging-instruction" style="font-size: 14px; color: #ccff00; margin-bottom: 12px; font-weight: 700;"></p>
+                <div class="submitted-cards-container" id="submitted-cards-grid"></div>
+                <button type="button" id="next-round-btn" class="btn-yellow" style="display:none; margin-top: 16px; padding: 12px 32px;">Tour suivant ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE COMPTE À REBOURS DE FIN DE PARTIE -->
+    <div id="countdown-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-card">
+            <h2 style="color:#ff4d4d;">Fin de partie imminente !</h2>
+            <p style="font-size: 60px; font-weight: 800; color: #ccff00; margin: 20px 0;" id="countdown-number">3</p>
+            <p style="color: #aaa;">Calcul des scores et du classement...</p>
+        </div>
+    </div>
+
+    <!-- MODAL DU CLASSEMENT FINAL -->
+    <div id="ranking-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-card" style="max-width: 500px;">
+            <h2 style="color:#ccff00;">🏆 Classement Final 🏆</h2>
+            <ul id="ranking-list" style="list-style: none; margin: 20px 0; text-align: left;"></ul>
+            <button type="button" class="btn-yellow" style="width:100%;" onclick="window.location.reload();">Retour à l'accueil</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const bgContainer = document.getElementById('slideshow-bg');
+            try {
+                const res = await fetch('/api/photos');
+                const photos = await res.json();
+                if (photos && photos.length > 0) {
+                    bgContainer.innerHTML = '';
+                    photos.forEach((photo, index) => {
+                        const img = document.createElement('img');
+                        img.src = `/photos/${photo}`;
+                        img.className = `bg-slide ${index === 0 ? 'active' : ''}`;
+                        bgContainer.appendChild(img);
+                    });
+
+                    const slides = bgContainer.querySelectorAll(".bg-slide");
+                    if (slides.length > 1) {
+                        let currentSlide = 0;
+                        setInterval(() => {
+                            slides[currentSlide].classList.remove("active");
+                            currentSlide = (currentSlide + 1) % slides.length;
+                            slides[currentSlide].classList.add("active");
+                        }, 40000);
+                    }
+                }
+            } catch (e) {
+                console.error("Erreur de chargement des photos de fond", e);
+            }
+        });
+
+        const modalContainer = document.getElementById('modal-container');
+        const cardsModal = document.getElementById('cards-modal');
+        const burgerNoticeModal = document.getElementById('burger-notice-modal');
+        const closeBurgerNoticeBtn = document.getElementById('close-burger-notice');
+        const lobbyScreen = document.getElementById('lobby-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const countdownModal = document.getElementById('countdown-modal');
+        const countdownNumber = document.getElementById('countdown-number');
+        const rankingModal = document.getElementById('ranking-modal');
+        const rankingList = document.getElementById('ranking-list');
+
+        const navJouerBtn = document.getElementById('nav-jouer-btn');
+        const mainJouerBtn = document.getElementById('main-jouer-btn');
+        const navCreerCartesLink = document.getElementById('nav-creer-cartes-link');
+        const mainEcrireBtn = document.getElementById('main-ecrire-btn');
+        const closeModalBtn = document.getElementById('close-modal');
+        const closeCardsModalBtn = document.getElementById('close-cards-modal');
+        const gameBurgerBtn = document.getElementById('game-burger-btn');
+
+        const video = document.getElementById('camera-stream');
+        const canvas = document.getElementById('photo-canvas');
+        const photoPreview = document.getElementById('photo-preview');
+        const snapBtn = document.getElementById('snap-btn');
+        const avatarInitials = document.getElementById('avatar-initials');
+        const pseudoInput = document.getElementById('pseudo-input');
+        const modeCreateBtn = document.getElementById('mode-create-btn');
+        const modeJoinBtn = document.getElementById('mode-join-btn');
+        const roomCodeInput = document.getElementById('room-code-input');
+        const continueBtn = document.getElementById('continue-btn');
+
+        const displayRoomCode = document.getElementById('display-room-code');
+        const playersList = document.getElementById('players-list');
+        const startGameBtn = document.getElementById('start-game-btn');
+        const leaveLobbyBtn = document.getElementById('leave-lobby-btn');
+
+        const currentBlackCardText = document.getElementById('current-black-card-text');
+        const showBlackCardBtn = document.getElementById('show-black-card-btn');
+        const playerHandSection = document.getElementById('player-hand-section');
+        const handTitle = document.getElementById('hand-title');
+        const whiteCardsHand = document.getElementById('white-cards-hand');
+        const handActions = document.getElementById('hand-actions');
+        const submitCardBtn = document.getElementById('submit-card-btn');
+        const replaceCardBtn = document.getElementById('replace-card-btn');
+        const waitingSubmissionText = document.getElementById('waiting-submission-text');
+        const judgingSection = document.getElementById('judging-section');
+        const judgingInstruction = document.getElementById('judging-instruction');
+        const submittedCardsGrid = document.getElementById('submitted-cards-grid');
+        const nextRoundBtn = document.getElementById('next-round-btn');
+        const onlinePlayersBar = document.getElementById('online-players-bar');
+        const endGameBtn = document.getElementById('end-game-btn');
+
+        const cardTypeSelect = document.getElementById('card-type-select');
+        const cardTextInput = document.getElementById('card-text-input');
+        const saveCardBtn = document.getElementById('save-card-btn');
+        const cardFeedback = document.getElementById('card-feedback');
+        const cardsCounter = document.getElementById('cards-counter');
+
+        let actionMode = 'create';
+        let mediaStream = null;
+        let capturedBlob = null;
+        let isCameraActive = false;
+        let selectedCardText = null;
+        let currentRoomCode = '';
+        let hasReplacedThisRound = false;
+        let hasSubmittedThisRound = false;
+        let pendingMinusOneIndex = null;
+        let justReplacedCardIndex = null;
+        const animatedCardKeys = new Set();
+
+        if (navJouerBtn) {
+            navJouerBtn.addEventListener('click', () => { resetJoinModal(); modalContainer.style.display = 'flex'; });
+        }
+        if (mainJouerBtn) {
+            mainJouerBtn.addEventListener('click', () => { resetJoinModal(); modalContainer.style.display = 'flex'; });
+        }
+        if (navCreerCartesLink) {
+            navCreerCartesLink.addEventListener('click', () => { cardFeedback.textContent = ''; cardsModal.style.display = 'flex'; refreshCardCount(); });
+        }
+        if (mainEcrireBtn) {
+            mainEcrireBtn.addEventListener('click', () => { cardFeedback.textContent = ''; cardsModal.style.display = 'flex'; refreshCardCount(); });
+        }
+        if (gameBurgerBtn) {
+            gameBurgerBtn.addEventListener('click', () => {
+                burgerNoticeModal.style.display = 'flex';
+            });
+        }
+        if (closeBurgerNoticeBtn) {
+            closeBurgerNoticeBtn.addEventListener('click', () => {
+                burgerNoticeModal.style.display = 'none';
+            });
+        }
+        if (closeModalBtn) {
+            closeModalBtn.addEventListener('click', () => { stopCamera(); modalContainer.style.display = 'none'; });
+        }
+        if (closeCardsModalBtn) {
+            closeCardsModalBtn.addEventListener('click', () => { cardsModal.style.display = 'none'; });
+        }
+        if (leaveLobbyBtn) {
+            leaveLobbyBtn.addEventListener('click', () => { window.location.reload(); });
+        }
+        if (endGameBtn) {
+            endGameBtn.addEventListener('click', () => {
+                if (confirm("Voulez-vous vraiment arrêter la partie pour tout le monde ?")) {
+                    socket.emit('end-game', { roomCode: currentRoomCode });
+                }
+            });
+        }
+        if (nextRoundBtn) {
+            nextRoundBtn.addEventListener('click', () => {
+                socket.emit('next-round', { roomCode: currentRoomCode });
+            });
+        }
+
+        if (modeCreateBtn) {
+            modeCreateBtn.addEventListener('click', () => {
+                actionMode = 'create';
+                modeCreateBtn.className = 'btn-yellow';
+                modeJoinBtn.className = 'btn-outline';
+                roomCodeInput.style.display = 'none';
+                continueBtn.textContent = "Créer le salon →";
+            });
+        }
+
+        if (modeJoinBtn) {
+            modeJoinBtn.addEventListener('click', () => {
+                actionMode = 'join';
+                modeJoinBtn.className = 'btn-yellow';
+                modeCreateBtn.className = 'btn-outline';
+                roomCodeInput.style.display = 'block';
+                roomCodeInput.focus();
+                continueBtn.textContent = "Rejoindre →";
+            });
+        }
+
+        function resetJoinModal() {
+            stopCamera();
+            capturedBlob = null;
+            isCameraActive = false;
+            photoPreview.style.display = 'none';
+            video.style.display = 'none';
+            avatarInitials.style.display = 'flex';
+            avatarInitials.textContent = '?';
+            snapBtn.textContent = "📸 Prendre la photo";
+            pseudoInput.value = '';
+            actionMode = 'create';
+            modeCreateBtn.className = 'btn-yellow';
+            modeJoinBtn.className = 'btn-outline';
+            roomCodeInput.style.display = 'none';
+            roomCodeInput.value = '';
+            continueBtn.textContent = "Créer le salon →";
+        }
+
+        if (pseudoInput) {
+            pseudoInput.addEventListener('input', () => {
+                if (!capturedBlob && !isCameraActive) {
+                    const val = pseudoInput.value.trim();
+                    avatarInitials.textContent = val ? val.charAt(0).toUpperCase() : '?';
+                }
+            });
+        }
+
+        async function startCamera() {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user", width: 400, height: 400 },
+                    audio: false
+                });
+                video.srcObject = mediaStream;
+                avatarInitials.style.display = 'none';
+                photoPreview.style.display = 'none';
+                video.style.display = 'block';
+                isCameraActive = true;
+            } catch (err) {
+                alert("Impossible d'accéder à la caméra. Ton profil utilisera tes initiales.");
+            }
+        }
+
+        function stopCamera() {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            if (video.srcObject) {
+                video.srcObject = null;
+            }
+            isCameraActive = false;
+        }
+
+        if (snapBtn) {
+            snapBtn.addEventListener('click', async () => {
+                if (!isCameraActive && !capturedBlob) {
+                    await startCamera();
+                    snapBtn.textContent = "📸 Capturer";
+                    return;
+                }
+                if (capturedBlob) {
+                    capturedBlob = null;
+                    photoPreview.style.display = 'none';
+                    await startCamera();
+                    snapBtn.textContent = "📸 Capturer";
+                    return;
+                }
+                if (isCameraActive && mediaStream) {
+                    const ctx = canvas.getContext('2d');
+                    ctx.save();
+                    ctx.scale(-1, 1);
+                    ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+                    ctx.restore();
+                    photoPreview.src = canvas.toDataURL('image/jpeg', 0.85);
+                    stopCamera();
+                    video.style.display = 'none';
+                    photoPreview.style.display = 'block';
+                    snapBtn.textContent = "🔄 Reprendre la photo";
+                    canvas.toBlob((blob) => { capturedBlob = blob; }, 'image/jpeg', 0.85);
+                }
+            });
+        }
+
+        if (continueBtn) {
+            continueBtn.addEventListener('click', () => submitJoinOrCreate());
+        }
+
+        async function submitJoinOrCreate() {
+            const pseudo = pseudoInput.value.trim();
+            if (!pseudo) { alert("Entre un pseudo !"); pseudoInput.focus(); return; }
+            let roomCode = '';
+            if (actionMode === 'join') {
+                roomCode = roomCodeInput.value.trim().replace(/\D/g, '');
+                if (!roomCode) { roomCodeInput.focus(); return; }
+            }
+
+            let avatarFilename = null;
+            if (capturedBlob) {
+                const formData = new FormData();
+                formData.append('avatar', capturedBlob, 'selfie.jpg');
+                try {
+                    const res = await fetch('/upload-avatar', { method: 'POST', body: formData });
+                    const data = await res.json();
+                    avatarFilename = data.avatar;
+                } catch (err) { console.error(err); }
+            }
+
+            stopCamera();
+            currentRoomCode = actionMode === 'create' ? '' : roomCode;
+            if (actionMode === 'create') {
+                socket.emit('create-room', { pseudo, avatar: avatarFilename });
+            } else {
+                socket.emit('join-room', { roomCode, pseudo, avatar: avatarFilename });
+            }
+        }
+
+        socket.on('room-created', ({ roomCode, players }) => {
+            currentRoomCode = roomCode;
+            enterLobby(roomCode, players, true);
+        });
+
+        socket.on('room-joined', ({ roomCode, players }) => {
+            currentRoomCode = roomCode;
+            enterLobby(roomCode, players, false);
+        });
+
+        socket.on('update-players', (players) => { updatePlayersList(players); });
+        socket.on('error-msg', (msg) => { alert(msg); });
+
+        function enterLobby(roomCode, players, isHost) {
+            currentRoomCode = roomCode;
+            modalContainer.style.display = 'none';
+            lobbyScreen.style.display = 'flex';
+            displayRoomCode.textContent = roomCode;
+            startGameBtn.style.display = isHost ? 'block' : 'none';
+            updatePlayersList(players);
+        }
+
+        function updatePlayersList(players) {
+            playersList.innerHTML = '';
+            players.forEach(p => {
+                const li = document.createElement('li');
+                if (p.avatar) {
+                    li.innerHTML = `<img src="${p.avatar}" style="width:36px; height:36px; border-radius:50%; object-fit:cover; border:2px solid #ccff00;"> <span>${p.pseudo}</span>`;
+                } else {
+                    li.innerHTML = `<div style="width:36px; height:36px; border-radius:50%; background:#2e2e2e; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; color:#ccff00;">${p.pseudo.charAt(0).toUpperCase()}</div> <span>${p.pseudo}</span>`;
+                }
+                playersList.appendChild(li);
+            });
+        }
+
+        if (startGameBtn) {
+            startGameBtn.addEventListener('click', () => {
+                if (!currentRoomCode) return;
+                socket.emit('start-game', { roomCode: currentRoomCode });
+            });
+        }
+
+        socket.on('game-started-broadcast', () => {
+            lobbyScreen.style.display = 'none';
+            modalContainer.style.display = 'none';
+            gameScreen.style.display = 'flex';
+        });
+
+       socket.on('card-replaced-feedback', ({ cardIndex }) => {
+            pendingMinusOneIndex = cardIndex;
+            justReplacedCardIndex = cardIndex;
+            const targetCard = whiteCardsHand.children[cardIndex];
+            if (targetCard) {
+                showMinusOneOnCard(targetCard);
+                targetCard.classList.remove('new-card-anim');
+                void targetCard.offsetWidth;
+                targetCard.classList.add('new-card-anim');
+                pendingMinusOneIndex = null;
+            }
+        });
+
+      function showMinusOneOnCard(cardElement) {
+            if (!cardElement) return;
+            const existing = cardElement.querySelector('.minus-one-overlay');
+            if (existing) existing.remove();
+            const overlay = document.createElement('div');
+            overlay.className = 'minus-one-overlay';
+            overlay.textContent = '-1 point';
+            cardElement.appendChild(overlay);
+            setTimeout(() => {
+                overlay.remove();
+            }, 1600);
+        }
+
+        socket.on('update-game-state', (gameState) => { updateGameUI(gameState); });
+
+    function updateGameUI(state) {
+    if (state.roomCode) currentRoomCode = state.roomCode;
+    if (state.phase === 'reading') {
+        animatedCardKeys.clear();
+    }
+    hasReplacedThisRound = Boolean(state.hasReplacedThisRound);
+    const hasSubmittedServer = Array.isArray(state.submittedCards)
+        && state.submittedCards.some(item => item.playerSocketId === socket.id);
+
+    if (state.phase === 'reading' || state.phase === 'choices') {
+        if (!hasSubmittedServer) {
+            hasSubmittedThisRound = false;
+        }
+    }
+
+    updateOnlineBar(
+        state.players,
+        state.roundWinnerId,
+        state.phase,
+        state.currentJudgeSocketId,
+        state.submittedCards || []
+    );
+
+    const isJudge = typeof state.isJudge === 'boolean'
+        ? state.isJudge
+        : state.currentJudgeSocketId === socket.id;
+
+    const currentJudge = Array.isArray(state.players)
+        ? state.players.find(p => p.socketId === state.currentJudgeSocketId)
+        : null;
+    const judgeName = currentJudge ? currentJudge.pseudo : (state.judgeName || "Quelqu'un");
+
+    const turnIndicatorText = document.getElementById('turn-indicator-text');
+    const roundOutcomeText = document.getElementById('round-outcome-text');
+
+    if (turnIndicatorText) {
+        if (isJudge) {
+            turnIndicatorText.textContent = "⭐ Tu es le juge";
+            document.body.classList.add('is-judge');
+        } else {
+            turnIndicatorText.textContent = `⏳ ${judgeName} est le juge`;
+            document.body.classList.remove('is-judge');
+        }
+    }
+
+    if (roundOutcomeText) {
+        roundOutcomeText.classList.remove('outcome-blinking');
+        if (state.phase === 'round-ended' && !isJudge) {
+            if (state.roundWinnerId === socket.id) {
+                roundOutcomeText.textContent = "Bien joué chien !";
+                roundOutcomeText.style.color = '#ccff00';
+                roundOutcomeText.classList.add('outcome-blinking');
+            } else if (hasSubmittedServer || hasSubmittedThisRound) {
+                roundOutcomeText.textContent = "Dommage chacal !";
+                roundOutcomeText.style.color = '#ff6b6b';
+                roundOutcomeText.classList.add('outcome-blinking');
+            } else {
+                roundOutcomeText.textContent = '';
+            }
+        } else {
+            roundOutcomeText.textContent = '';
+        }
+    }
+
+    if (state.phase === 'reading') {
+        playerHandSection.style.display = 'none';
+        judgingSection.style.display = 'none';
+        nextRoundBtn.style.display = 'none';
+        currentBlackCardText.textContent = isJudge ? state.blackCard : "En attente du juge...";
+
+        whiteCardsHand.style.display = 'grid';
+        handActions.style.display = 'flex';
+        handTitle.style.display = 'block';
+        waitingSubmissionText.style.display = 'none';
+
+        if (isJudge) {
+            showBlackCardBtn.style.display = 'block';
+        } else {
+            showBlackCardBtn.style.display = 'none';
+        }
+    }
+    else if (state.phase === 'choices') {
+        showBlackCardBtn.style.display = 'none';
+        currentBlackCardText.textContent = state.blackCard;
+        judgingSection.style.display = 'none';
+        playerHandSection.style.display = 'block';
+
+        if (!isJudge && !hasSubmittedThisRound && !hasSubmittedServer) {
+            whiteCardsHand.style.display = 'grid';
+            handActions.style.display = 'flex';
+            handTitle.style.display = 'block';
+            waitingSubmissionText.style.display = 'none';
+            submitCardBtn.disabled = true;
+            replaceCardBtn.disabled = true;
+            replaceCardBtn.textContent = hasReplacedThisRound ? "Déjà remplacée" : "Remplacer (-1 pt)";
+            selectedCardText = null;
+
+            whiteCardsHand.innerHTML = '';
+            const targetReplaceIndex = justReplacedCardIndex;
+            justReplacedCardIndex = null;
+
+            for (let idx = 0; idx < 4; idx++) {
+                const cardItem = state.hand[idx];
+                if (!cardItem) continue;
+
+                const cardText = typeof cardItem === 'string' ? cardItem : cardItem.text;
+                const isNewFromServer = typeof cardItem === 'object' && cardItem.isNew;
+                const cardKey = `${idx}::${cardText}`;
+
+                const shouldAnimate = (targetReplaceIndex === idx || isNewFromServer) && !animatedCardKeys.has(cardKey);
+                if (shouldAnimate) {
+                    animatedCardKeys.add(cardKey);
+                }
+
+                const cardDiv = document.createElement('div');
+                cardDiv.className = `white-card-choice ${shouldAnimate ? 'new-card-anim' : ''}`;
+                cardDiv.innerHTML = `<p>${cardText}</p>`;
+                cardDiv.addEventListener('click', () => {
+                    document.querySelectorAll('.white-card-choice').forEach(c => c.classList.remove('selected'));
+                    cardDiv.classList.add('selected');
+                    selectedCardText = cardText;
+                    submitCardBtn.disabled = false;
+                    replaceCardBtn.disabled = hasReplacedThisRound;
+                });
+                whiteCardsHand.appendChild(cardDiv);
+
+                if (pendingMinusOneIndex === idx) {
+                    showMinusOneOnCard(cardDiv);
+                    pendingMinusOneIndex = null;
+                }
+            }
+        } else {
+            whiteCardsHand.innerHTML = '';
+            whiteCardsHand.style.display = 'none';
+            handActions.style.display = 'none';
+            handTitle.style.display = 'none';
+            waitingSubmissionText.style.display = isJudge ? 'none' : 'block';
+        }
+    }
+    else if (state.phase === 'judging' || state.phase === 'round-ended') {
+        playerHandSection.style.display = 'none';
+        judgingSection.style.display = 'block';
+
+        const allRevealed = state.submittedCards.length > 0 && state.submittedCards.every(item => item.revealed);
+
+        if (state.phase === 'round-ended') {
+            judgingInstruction.textContent = "Résultat du vote :";
+            if (isJudge) {
+                nextRoundBtn.style.display = 'inline-block';
+            } else {
+                nextRoundBtn.style.display = 'none';
+            }
+        } else {
+            nextRoundBtn.style.display = 'none';
+            if (isJudge) {
+                if (allRevealed) {
+                    judgingInstruction.textContent = "Clique sur la meilleure";
+                } else {
+                    judgingInstruction.textContent = "Clique pour révéler :";
+                }
+            } else {
+                judgingInstruction.textContent = "Autres réponses :";
+            }
+        }
+
+        submittedCardsGrid.innerHTML = '';
+        state.submittedCards.forEach((item, index) => {
+            const cardEl = document.createElement('div');
+            cardEl.className = 'submitted-card';
+
+            if (!item.revealed && state.phase !== 'round-ended') {
+                cardEl.classList.add('hidden-card');
+                cardEl.innerHTML = `<span>REVELER</span>`;
+                if (isJudge) {
+                    cardEl.addEventListener('click', () => {
+                        socket.emit('judge-reveal-card', { roomCode: currentRoomCode, cardIndex: index });
+                    });
+                }
+            } else {
+                const isWinningCard = state.phase === 'round-ended'
+                    && state.roundWinnerId
+                    && item.playerSocketId === state.roundWinnerId;
+                if (isWinningCard) {
+                    cardEl.classList.add('winner-card-glow');
+                }
+
+                const authorHtml = state.phase === 'round-ended'
+                    ? `<div class="card-author-label">jouée par : ${item.playerPseudo}</div>`
+                    : '';
+                cardEl.innerHTML = `<p>${item.cardText}</p>${authorHtml}`;
+
+                if (isJudge && state.phase === 'judging') {
+                    cardEl.addEventListener('click', () => {
+                        socket.emit('judge-vote', { roomCode: currentRoomCode, cardIndex: index });
+                    });
+                }
+            }
+            submittedCardsGrid.appendChild(cardEl);
+        });
+    }
+}
+
+        if (showBlackCardBtn) {
+            showBlackCardBtn.addEventListener('click', () => {
+                socket.emit('judge-show-black-card', { roomCode: currentRoomCode });
+            });
+        }
+
+        if (replaceCardBtn) {
+            replaceCardBtn.addEventListener('click', () => {
+                if (!selectedCardText || hasReplacedThisRound) return;
+                const cardToReplace = selectedCardText;
+                selectedCardText = null;
+                submitCardBtn.disabled = true;
+                replaceCardBtn.disabled = true;
+                socket.emit('replace-card', { roomCode: currentRoomCode, cardText: cardToReplace });
+            });
+        }
+
+        if (submitCardBtn) {
+            submitCardBtn.addEventListener('click', () => {
+                if (!selectedCardText) return;
+                hasSubmittedThisRound = true;
+                socket.emit('submit-card', { roomCode: currentRoomCode, cardText: selectedCardText });
+                
+                whiteCardsHand.style.display = 'none';
+                handActions.style.display = 'none';
+                handTitle.style.display = 'none';
+                waitingSubmissionText.style.display = 'block';
+            });
+        }
+
+      socket.on('round-winner', ({ winningSocketId }) => {
+      const roundOutcomeText = document.getElementById('round-outcome-text');
+      if (roundOutcomeText) {
+        roundOutcomeText.classList.remove('outcome-blinking');
+        void roundOutcomeText.offsetWidth;
+        roundOutcomeText.classList.add('outcome-blinking');
+
+           }
+
+        if (winningSocketId) {
+        const winningAvatar = document.querySelector(`.online-avatar[data-socketid="${winningSocketId}"]`);
+        if (winningAvatar) {
+            winningAvatar.classList.add('winner-epic-anim');
+            setTimeout(() => {
+                winningAvatar.classList.remove('winner-epic-anim');
+                winningAvatar.classList.add('winner-endless-sparkle');
+            }, 2200);
+        }
+    }
+});
+
+     function updateOnlineBar(players, roundWinnerId, phase, currentJudgeSocketId, submittedCards) {
+            onlinePlayersBar.innerHTML = '';
+            players.forEach(p => {
+                const badge = document.createElement('div');
+                badge.className = 'online-player-badge';
+                
+                let avatarHtml = '';
+                let extraClass = '';
+                if (phase === 'round-ended' && p.socketId === roundWinnerId) {
+                    extraClass = 'winner-endless-sparkle';
+                }
+
+                if (p.avatar) {
+                    avatarHtml = `<img src="${p.avatar}" class="online-avatar ${extraClass}" data-socketid="${p.socketId}">`;
+                } else {
+                    avatarHtml = `<div class="online-avatar ${extraClass}" data-socketid="${p.socketId}">${p.pseudo.charAt(0).toUpperCase()}</div>`;
+                }
+
+                badge.innerHTML = `<div class="online-player-top">${avatarHtml} <span>${p.pseudo}</span></div>`;
+                onlinePlayersBar.appendChild(badge);
+            });
+        }
+
+        socket.on('game-ending-countdown', () => {
+            countdownModal.style.display = 'flex';
+            let count = 3;
+            countdownNumber.textContent = count;
+            const timer = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownNumber.textContent = count;
+                } else {
+                    clearInterval(timer);
+                    countdownModal.style.display = 'none';
+                }
+            }, 1000);
+        });
+
+        socket.on('game-over', ({ ranking }) => {
+            rankingModal.style.display = 'flex';
+            rankingList.innerHTML = '';
+            ranking.forEach((p, idx) => {
+                const finalScore = Math.max(0, Number(p.score) || 0);
+                const li = document.createElement('li');
+                li.style.padding = '10px 14px';
+                li.style.background = idx === 0 ? 'rgba(204, 255, 0, 0.15)' : 'rgba(255, 255, 255, 0.05)';
+                li.style.marginBottom = '8px';
+                li.style.borderRadius = '10px';
+                li.style.display = 'flex';
+                li.style.justifyContent = 'space-between';
+                li.style.fontWeight = '700';
+                li.innerHTML = `<span>#${idx + 1} - ${p.pseudo}</span> <span style="color:#ccff00;">${finalScore} pts</span>`;
+                rankingList.appendChild(li);
+            });
+        });
+
+        async function refreshCardCount() {
+            try {
+                const res = await fetch('/api/cards');
+                const data = await res.json();
+                cardsCounter.textContent = `${data.blackCards.length} phrases • ${data.whiteCards.length} réponses en stock`;
+            } catch (err) { cardsCounter.textContent = "Banque prête"; }
+        }
+
+        if (saveCardBtn) {
+            saveCardBtn.addEventListener('click', async () => {
+                const type = cardTypeSelect.value;
+                const text = cardTextInput.value.trim();
+                if (!text) return;
+
+                try {
+                    const res = await fetch('/api/add-card', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ type, text })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        cardTextInput.value = '';
+                        cardFeedback.textContent = "Carte enregistrée !";
+                        cardsCounter.textContent = `${data.countBlack} phrases • ${data.countWhite} réponses en stock`;
+                    } else {
+                        cardFeedback.textContent = data.error || "Erreur.";
+                    }
+                } catch (err) { cardFeedback.textContent = "Erreur serveur."; }
+            });
+        }
+    </script>
+</body>
+</html>
