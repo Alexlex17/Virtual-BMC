@@ -1,16 +1,70 @@
-const socket = io();
+const SESSION_KEY = 'bmc_session';
+
+function readSavedSession() {
+    try {
+        return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    } catch {
+        return null;
+    }
+}
+
+function getOrCreatePlayerId() {
+    const saved = readSavedSession();
+    if (saved?.playerId) return saved.playerId;
+    const playerId = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ ...(saved || {}), playerId }));
+    return playerId;
+}
+
+function saveSession(roomCode, pseudo, avatar) {
+    const playerId = getOrCreatePlayerId();
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ playerId, roomCode, pseudo, avatar }));
+}
+
+function clearSession() {
+    const saved = readSavedSession();
+    if (saved?.playerId) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ playerId: saved.playerId }));
+    } else {
+        localStorage.removeItem(SESSION_KEY);
+    }
+}
+
+function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Lecture de l’avatar impossible'));
+        reader.readAsDataURL(file);
+    });
+}
+
+const socket = io({
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 5000,
+    timeout: 20000
+});
 
 // Diaporama de fond (changement toutes les 10 secondes)
-document.addEventListener("DOMContentLoaded", () => {
-    const slides = document.querySelectorAll(".bg-slide");
+document.addEventListener('DOMContentLoaded', () => {
+    const slides = document.querySelectorAll('.bg-slide');
     let currentSlide = 0;
 
     if (slides.length > 0) {
         setInterval(() => {
-            slides[currentSlide].classList.remove("active");
+            slides[currentSlide].classList.remove('active');
             currentSlide = (currentSlide + 1) % slides.length;
-            slides[currentSlide].classList.add("active");
+            slides[currentSlide].classList.add('active');
         }, 10000);
+    }
+
+    // Pré-remplissage du pseudo si déjà connu
+    const saved = readSavedSession();
+    if (saved?.pseudo && pseudoInput) {
+        pseudoInput.value = saved.pseudo;
     }
 });
 
@@ -30,102 +84,122 @@ const displayRoomCode = document.getElementById('display-room-code');
 const playersList = document.getElementById('players-list');
 
 let isJoining = false;
+let currentPseudo = '';
+let currentAvatar = null;
+let currentRoomCode = '';
 
 // Ouvrir la modale au clic sur Jouer
-[navJouerBtn, mainJouerBtn].forEach(btn => {
+[navJouerBtn, mainJouerBtn].filter(Boolean).forEach((btn) => {
     btn.addEventListener('click', () => {
-        modalContainer.style.display = 'flex';
+        if (modalContainer) modalContainer.style.display = 'flex';
     });
 });
 
 // Fermer la modale
-closeModalBtn.addEventListener('click', () => {
-    modalContainer.style.display = 'none';
-});
-
-// Gestion Rejoindre / Créer
-joinBtn.addEventListener('click', () => {
-    if (!isJoining) {
-        roomCodeInput.style.display = 'block';
-        isJoining = true;
-        return;
-    }
-    submitUserAction('join');
-});
-
-createBtn.addEventListener('click', () => {
-    submitUserAction('create');
-});
-
-async function submitUserAction(actionType) {
-    const pseudo = pseudoInput.value.trim();
-    if (!pseudo) {
-        alert("Entre un pseudo valide !");
-        return;
-    }
-
-    let avatarFilename = null;
-    const file = avatarInput.files[0];
-
-    if (file) {
-        const formData = new FormData();
-        formData.append('avatar', file);
-
-        try {
-            const response = await fetch('/upload-avatar', {
-                method: 'POST',
-                body: formData
-            });
-            const data = await response.json();
-            avatarFilename = data.filename;
-        } catch (err) {
-            console.error("Erreur upload avatar", err);
-        }
-    }
-
-    if (actionType === 'create') {
-        socket.emit('create-room', { pseudo, avatar: avatarFilename });
-    } else {
-        const roomCode = roomCodeInput.value.trim().toUpperCase();
-        if (!roomCode) {
-            alert("Entre un code de salon !");
-            return;
-        }
-        socket.emit('join-room', { roomCode, pseudo, avatar: avatarFilename });
-    }
+if (closeModalBtn && modalContainer) {
+    closeModalBtn.addEventListener('click', () => {
+        modalContainer.style.display = 'none';
+    });
 }
 
-socket.on('room-created', ({ roomCode, players }) => {
+// Gestion Rejoindre / Créer
+if (joinBtn) {
+    joinBtn.addEventListener('click', () => {
+        if (!isJoining) {
+            if (roomCodeInput) roomCodeInput.style.display = 'block';
+            isJoining = true;
+            return;
+        }
+        submitUserAction('join');
+    });
+}
+
+if (createBtn) {
+    createBtn.addEventListener('click', () => {
+        submitUserAction('create');
+    });
+}
+
+async function submitUserAction(actionType) {
+    const pseudo = pseudoInput?.value.trim() || '';
+    if (!pseudo) {
+        alert('Entre un pseudo valide !');
+        return;
+    }
+
+    const playerId = getOrCreatePlayerId();
+    let avatarData = readSavedSession()?.avatar || null;
+
+    if (avatarInput?.files?.[0]) {
+        avatarData = await readFileAsDataUrl(avatarInput.files[0]);
+    }
+
+    currentPseudo = pseudo;
+    currentAvatar = avatarData;
+
+    if (actionType === 'create') {
+        socket.emit('createRoom', { pseudo, avatar: avatarData, playerId });
+        return;
+    }
+
+    const roomCode = (roomCodeInput?.value || '').trim().toUpperCase();
+    if (!roomCode) {
+        alert('Entre un code de salon !');
+        return;
+    }
+
+    socket.emit('joinRoom', { roomCode, pseudo, avatar: avatarData, playerId });
+}
+
+function renderPlayers(players = []) {
+    if (!playersList) return;
+    playersList.innerHTML = '';
+    players.forEach((player) => {
+        const item = document.createElement('li');
+        item.textContent = player.pseudo || player.name || 'Joueur';
+        playersList.appendChild(item);
+    });
+}
+
+function enterLobby(roomCode, players = []) {
+    currentRoomCode = roomCode;
+    saveSession(roomCode, currentPseudo, currentAvatar);
+    if (displayRoomCode) displayRoomCode.textContent = roomCode;
+    if (modalContainer) modalContainer.style.display = 'none';
+    if (lobbyScreen) lobbyScreen.style.display = 'block';
+    renderPlayers(players);
+}
+
+// Reconnexion automatique après coupure réseau / verrouillage écran
+socket.on('connect', () => {
+    const saved = readSavedSession();
+    if (saved?.roomCode && saved?.pseudo && saved?.playerId) {
+        socket.emit('reconnectPlayer', {
+            roomCode: saved.roomCode,
+            pseudo: saved.pseudo,
+            avatar: saved.avatar || null,
+            playerId: saved.playerId
+        });
+    }
+});
+
+socket.on('roomCreated', ({ roomCode, players }) => {
     enterLobby(roomCode, players);
 });
 
-socket.on('update-players', (players) => {
-    updatePlayersList(players);
-    if (modalContainer.style.display !== 'none' && roomCodeInput.value.trim()) {
-        enterLobby(roomCodeInput.value.trim().toUpperCase(), players);
-    }
+socket.on('roomJoined', ({ roomCode, players }) => {
+    enterLobby(roomCode, players);
 });
 
-socket.on('error-msg', (msg) => {
-    alert(msg);
+socket.on('roomState', ({ roomCode, players }) => {
+    if (roomCode) currentRoomCode = roomCode;
+    renderPlayers(players);
 });
 
-function enterLobby(roomCode, players) {
-    modalContainer.style.display = 'none';
-    lobbyScreen.style.display = 'flex';
-    displayRoomCode.textContent = roomCode;
-    updatePlayersList(players);
-}
+socket.on('sessionExpired', () => {
+    clearSession();
+});
 
-function updatePlayersList(players) {
-    playersList.innerHTML = '';
-    players.forEach(p => {
-        const li = document.createElement('li');
-        if (p.avatar) {
-            li.innerHTML = `<img src="${p.avatar}" style="width:30px; height:30px; border-radius:50%; object-fit:cover;"> ${p.pseudo}`;
-        } else {
-            li.innerHTML = `<div style="width:30px; height:30px; border-radius:50%; background:#444; display:inline-block;"></div> ${p.pseudo}`;
-        }
-        playersList.appendChild(li);
-    });
-}
+socket.on('errorMessage', (message) => {
+    alert(message || 'Une erreur est survenue.');
+});

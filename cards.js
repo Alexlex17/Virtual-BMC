@@ -81,6 +81,7 @@ let cardDatabase = {
         // Cartes évolutives selon joueurs
         "{JOUEUR} PRÉSIDENT, PREMIER TRUC QU'IL FAIT: ...",
         "{JOUEUR} EST JALOUX DE {JOUEUR2} CAR IL LUI IL A PU ...",
+        "LE PLUS GROS PALAMARÈS DE {JOUEUR}, ÇA RESTE DE ...",
         "ÇA SE VOIT {JOUEUR} AU LIT IL OBLIGE LA MEUF À ...",
         "{JOUEUR} C'EST LE SEUL CAPABLE DE SE BATTRE SI IL PEUT PAS ...",
         "LE VRAI TALENT DE {JOUEUR} IMO C'EST ...",
@@ -94,6 +95,9 @@ let cardDatabase = {
         "LES EXS DE {JOUEUR} ELLES AIMAIENT TROP ...",
         "{JOUEUR} A PACTISÉ AVEC LE DIABLE, CE SOIR IL VA DEVOIR ...",
         "CE SOIR, SI {JOUEUR} BOIT TROP, IL RISQUE D'ENCORE ...",
+        "ÇA SE VOIT EN PRIVÉ {JOUEUR} IL AIME TROP ...",
+        "SELON {JOUEUR} UN COUPLE QUI DURE, C'EST UN COUPLE QUI N'HÉSITE PAS ...",
+        "SI {JOUEUR} EST CÉLIB' AUJOURD'HUI C'EST PARCQUE CE CHIEN AIME TROP ...",
     ],
 
     whiteCards: [ 
@@ -135,6 +139,7 @@ let cardDatabase = {
         "Faire un concours de bz avec ses potes",
         "Empêcher Maczem d'embrasser barman du Déli",
         "Prêter son ex à Coléou",
+        "Branler",
         "Sucer tous les gays du Délicat'",
         "Pleurer pour aller à l'Espace",
         "Aller à Bali pour bz des noich sales de la chattes",

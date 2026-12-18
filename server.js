@@ -9,7 +9,16 @@ const { cardDatabase, addCard, saveCards } = require('./cards');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+    cors: {
+        origin: true,
+        methods: ['GET', 'POST']
+    },
+    pingTimeout: 60000,
+    pingInterval: 25000
+});
+
+const GRACE_PERIOD_MS = 90000; // 90 secondes avant suppression définitive
 
 const candidatePhotosFolders = [
     path.join(__dirname, 'Public', 'Photos'),
@@ -28,13 +37,22 @@ const upload = multer({
     limits: { fileSize: 5 * 1024 * 1024 }
 });
 
-const htmlFolder = path.join(__dirname, 'public');
+// Gestion de la casse macOS (Public) vs Linux/Render (public)
+const htmlFolder = fs.existsSync(path.join(__dirname, 'Public'))
+    ? path.join(__dirname, 'Public')
+    : path.join(__dirname, 'public');
+
 app.use(express.static(htmlFolder));
+app.use(express.json());
+
+// Route de santé pour Render
+app.get('/healthz', (req, res) => {
+    res.status(200).send('ok');
+});
 
 app.get('/', (req, res) => {
     res.sendFile(path.join(htmlFolder, 'index.html'));
 });
-app.use(express.json());
 
 app.get('/api/photos', (req, res) => {
     if (fs.existsSync(photosFolder)) {
@@ -85,6 +103,7 @@ function clearRoomMemory(roomCode) {
     const room = rooms[roomCode];
     if (!room) return;
     room.players.forEach((player) => {
+        if (player.disconnectTimer) clearTimeout(player.disconnectTimer);
         player.avatar = null;
         player.hand = [];
         player.savedPlayerHand = [];
@@ -168,7 +187,7 @@ function resolveFallbackJudge(room) {
 io.on('connection', (socket) => {
     console.log('Un utilisateur s\'est connecté :', socket.id);
 
-    socket.on('create-room', ({ pseudo, avatar }) => {
+    socket.on('create-room', ({ pseudo, avatar, playerId }) => {
         const cleanPseudo = pseudo.trim().toLowerCase();
 
         let roomCode;
@@ -187,13 +206,16 @@ io.on('connection', (socket) => {
             roundWinnerId: null,
             players: [{
                 socketId: socket.id,
+                playerId: playerId || socket.id,
                 pseudo: pseudo.trim(),
                 cleanPseudo,
                 avatar: avatar || null,
                 score: 0,
                 hand: [],
                 savedPlayerHand: [],
-                hasReplacedThisRound: false
+                hasReplacedThisRound: false,
+                connected: true,
+                disconnectTimer: null
             }]
         };
         
@@ -201,31 +223,86 @@ io.on('connection', (socket) => {
         socket.emit('room-created', { roomCode, players: rooms[roomCode].players });
     });
 
-    socket.on('join-room', ({ roomCode, pseudo, avatar }) => {
+    socket.on('join-room', ({ roomCode, pseudo, avatar, playerId }) => {
         const room = rooms[roomCode];
         if (!room) {
             return socket.emit('error-msg', 'Ce salon n\'existe pas.');
         }
 
         const cleanPseudo = pseudo.trim().toLowerCase();
-        const pseudoExists = room.players.some(p => p.cleanPseudo === cleanPseudo);
-        if (pseudoExists) {
+        const existingPlayer = room.players.find(p => p.cleanPseudo === cleanPseudo);
+
+        if (existingPlayer) {
+            if (!existingPlayer.connected || (playerId && existingPlayer.playerId === playerId)) {
+                if (existingPlayer.disconnectTimer) clearTimeout(existingPlayer.disconnectTimer);
+                const oldSocketId = existingPlayer.socketId;
+                existingPlayer.socketId = socket.id;
+                existingPlayer.connected = true;
+                if (avatar) existingPlayer.avatar = avatar;
+
+                if (room.host === oldSocketId) room.host = socket.id;
+                if (room.currentJudgeSocketId === oldSocketId) room.currentJudgeSocketId = socket.id;
+                if (room.roundWinnerId === oldSocketId) room.roundWinnerId = socket.id;
+                room.submittedCards.forEach(s => {
+                    if (s.playerSocketId === oldSocketId) s.playerSocketId = socket.id;
+                });
+
+                socket.join(roomCode);
+                socket.emit('room-joined', { roomCode, players: room.players });
+                io.to(roomCode).emit('update-players', room.players);
+                if (room.phase !== 'lobby') {
+                    broadcastGameState(roomCode);
+                }
+                return;
+            }
             return socket.emit('error-msg', 'Ce pseudo est déjà utilisé dans ce salon !');
         }
 
         room.players.push({
             socketId: socket.id,
+            playerId: playerId || socket.id,
             pseudo: pseudo.trim(),
             cleanPseudo,
             avatar: avatar || null,
             score: 0,
             hand: [],
             savedPlayerHand: [],
-            hasReplacedThisRound: false
+            hasReplacedThisRound: false,
+            connected: true,
+            disconnectTimer: null
         });
         socket.join(roomCode);
         socket.emit('room-joined', { roomCode, players: room.players });
         io.to(roomCode).emit('update-players', room.players);
+    });
+
+    socket.on('rejoin-room', ({ roomCode, playerId, pseudo }) => {
+        const room = rooms[roomCode];
+        if (!room) return;
+
+        const cleanPseudo = pseudo ? pseudo.trim().toLowerCase() : null;
+        const player = room.players.find(
+            p => (playerId && p.playerId === playerId) || (cleanPseudo && p.cleanPseudo === cleanPseudo)
+        );
+        if (!player) return;
+
+        if (player.disconnectTimer) clearTimeout(player.disconnectTimer);
+        const oldSocketId = player.socketId;
+        player.socketId = socket.id;
+        player.connected = true;
+
+        if (room.host === oldSocketId) room.host = socket.id;
+        if (room.currentJudgeSocketId === oldSocketId) room.currentJudgeSocketId = socket.id;
+        if (room.roundWinnerId === oldSocketId) room.roundWinnerId = socket.id;
+        room.submittedCards.forEach(s => {
+            if (s.playerSocketId === oldSocketId) s.playerSocketId = socket.id;
+        });
+
+        socket.join(roomCode);
+        io.to(roomCode).emit('update-players', room.players);
+        if (room.phase !== 'lobby') {
+            broadcastGameState(roomCode);
+        }
     });
 
     socket.on('start-game', ({ roomCode }) => {
@@ -236,7 +313,6 @@ io.on('connection', (socket) => {
         room.currentBlackCard = getUniqueRandomBlackCard(room);
         room.submittedCards = [];
         room.roundWinnerId = null;
-        // Le créateur du salon est le premier juge
         room.currentJudgeSocketId = resolveFallbackJudge(room);
 
         room.players.forEach((player) => {
@@ -357,7 +433,6 @@ io.on('connection', (socket) => {
         const oldJudgeSocketId = room.currentJudgeSocketId;
         const winningPlayerId = room.roundWinnerId;
 
-        // Le gagnant de la manche précédente devient juge ; sinon repli sur le créateur du salon
         if (winningPlayerId && room.players.some(p => p.socketId === winningPlayerId)) {
             room.currentJudgeSocketId = winningPlayerId;
         } else {
@@ -459,7 +534,8 @@ io.on('connection', (socket) => {
                     pseudo: pl.pseudo,
                     avatar: pl.avatar,
                     socketId: pl.socketId,
-                    score: pl.score
+                    score: pl.score,
+                    connected: pl.connected !== false
                 }))
             });
         });
@@ -470,23 +546,33 @@ io.on('connection', (socket) => {
         for (const code in rooms) {
             const room = rooms[code];
             const leavingPlayer = room.players.find(p => p.socketId === socket.id);
-            if (leavingPlayer) {
-                leavingPlayer.avatar = null;
-            }
-            room.players = room.players.filter(p => p.socketId !== socket.id);
-            
-            if (room.players.length === 0) {
-                clearRoomMemory(code);
-            } else {
-                if (room.host === socket.id) {
-                    room.host = room.players[0].socketId;
+            if (!leavingPlayer) continue;
+
+            leavingPlayer.connected = false;
+            if (leavingPlayer.disconnectTimer) clearTimeout(leavingPlayer.disconnectTimer);
+
+            leavingPlayer.disconnectTimer = setTimeout(() => {
+                if (!rooms[code]) return;
+                const currentRoom = rooms[code];
+                const playerStillGone = currentRoom.players.find(p => p.socketId === leavingPlayer.socketId && !p.connected);
+                if (!playerStillGone) return;
+
+                playerStillGone.avatar = null;
+                currentRoom.players = currentRoom.players.filter(p => p.socketId !== playerStillGone.socketId);
+
+                if (currentRoom.players.length === 0) {
+                    clearRoomMemory(code);
+                } else {
+                    if (currentRoom.host === playerStillGone.socketId) {
+                        currentRoom.host = currentRoom.players[0].socketId;
+                    }
+                    if (currentRoom.currentJudgeSocketId === playerStillGone.socketId) {
+                        currentRoom.currentJudgeSocketId = resolveFallbackJudge(currentRoom);
+                    }
+                    io.to(code).emit('update-players', currentRoom.players);
+                    broadcastGameState(code);
                 }
-                if (room.currentJudgeSocketId === socket.id) {
-                    room.currentJudgeSocketId = resolveFallbackJudge(room);
-                }
-                io.to(code).emit('update-players', room.players);
-                broadcastGameState(code);
-            }
+            }, GRACE_PERIOD_MS);
         }
     });
 });
@@ -497,6 +583,6 @@ process.on('SIGINT', () => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-    console.log(`Serveur prêt sur http://localhost:${PORT}`);
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Serveur prêt sur le port ${PORT}`);
 });
