@@ -1275,41 +1275,55 @@
         const animatedCardKeys = new Set();
 
         async function initGlobalSlideshow() {
-            if (slideshowInitialized) return;
-            const bgContainer = document.getElementById('slideshow-bg');
-            if (!bgContainer) return;
+    if (slideshowInitialized) return;
+    const bgContainer = document.getElementById('slideshow-bg');
+    if (!bgContainer) return;
 
-            try {
-                const res = await fetch('/api/photos');
-                const photos = await res.json();
-                if (!Array.isArray(photos) || photos.length === 0) return;
+    try {
+        const res = await fetch('/api/photos');
+        const photos = await res.json();
+        if (!Array.isArray(photos) || photos.length === 0) return;
 
-                const randomized = shuffleArray(photos);
-                bgContainer.innerHTML = '';
-                randomized.forEach((photo, index) => {
-                    const img = document.createElement('img');
-                    img.src = `/photos/${encodeURIComponent(photo)}`;
-                    img.className = `bg-slide ${index === 0 ? 'active' : ''}`;
-                    img.decoding = 'async';
-                    bgContainer.appendChild(img);
-                });
+        const randomized = shuffleArray(photos);
+        bgContainer.innerHTML = '';
 
-                slideshowInitialized = true;
-                const slides = bgContainer.querySelectorAll('.bg-slide');
-                if (slides.length > 1) {
-                    let currentSlide = 0;
-                    if (slideshowInterval) clearInterval(slideshowInterval);
-                    slideshowInterval = setInterval(() => {
-                        if (document.visibilityState !== 'visible') return;
-                        slides[currentSlide].classList.remove('active');
-                        currentSlide = (currentSlide + 1) % slides.length;
-                        slides[currentSlide].classList.add('active');
-                    }, 15000);
-                }
-            } catch (e) {
-                console.error('Erreur de chargement des photos de fond', e);
+        const slides = randomized.map((photo, index) => {
+            const img = document.createElement('img');
+            img.dataset.src = `/photos/${encodeURIComponent(photo)}`;
+            img.className = `bg-slide ${index === 0 ? 'active' : ''}`;
+            img.decoding = 'async';
+            img.loading = index === 0 ? 'eager' : 'lazy';
+            bgContainer.appendChild(img);
+            return img;
+        });
+
+        const ensureSlideLoaded = (index) => {
+            const img = slides[index];
+            if (img && !img.src && img.dataset.src) {
+                img.src = img.dataset.src;
             }
+        };
+
+        // Charge uniquement la première photo au démarrage
+        ensureSlideLoaded(0);
+
+        slideshowInitialized = true;
+        if (slides.length > 1) {
+            let currentSlide = 0;
+            if (slideshowInterval) clearInterval(slideshowInterval);
+            slideshowInterval = setInterval(() => {
+                if (document.visibilityState !== 'visible') return;
+                const nextSlide = (currentSlide + 1) % slides.length;
+                ensureSlideLoaded(nextSlide);
+                slides[currentSlide].classList.remove('active');
+                currentSlide = nextSlide;
+                slides[currentSlide].classList.add('active');
+            }, 15000);
         }
+    } catch (e) {
+        console.error('Erreur de chargement des photos de fond', e);
+    }
+}
 
         function syncWithServer(force = false) {
             const s = readSession();
