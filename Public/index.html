@@ -11,7 +11,7 @@
     <title>BLANC MANGER CACA</title>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 
-        <style>
+          <style>
         * {
             box-sizing: border-box;
             margin: 0;
@@ -30,8 +30,17 @@
             overflow-x: hidden;
         }
 
+        body.in-lobby-mode .navbar,
+        body.in-lobby-mode .hero-container,
+        body.in-lobby-mode .rules-section,
+        body.in-game-mode .navbar,
+        body.in-game-mode .hero-container,
+        body.in-game-mode .rules-section {
+            display: none !important;
+        }
+
         body.in-game-mode {
-            background-color: rgba(11, 11, 11, 0.65) !important;
+            background-color: transparent !important;
         }
 
         .background-photos-container {
@@ -43,7 +52,7 @@
             z-index: 0;
             pointer-events: none;
             overflow: hidden;
-            background-color: #0b0b0b;
+            background-color: transparent;
         }
 
         .bg-slide {
@@ -654,7 +663,7 @@
             overflow: hidden;
         }
 
-        .game-header {
+                .game-header {
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -892,7 +901,10 @@
             .rules-section { padding: 20px 16px; }
             .rules-grid { grid-template-columns: 1fr; }
 
-            #game-screen { padding: 12px 12px 14px; }
+            #game-screen {
+                padding: 12px 12px 14px;
+                background-color: rgba(11, 11, 11, 0.55) !important;
+            }
             .game-header { padding: 0 44px; gap: 8px; }
             .online-players-bar { width: 100%; max-width: 100%; justify-content: center; }
             .black-card-display { min-height: 96px; padding: 10px 14px 12px; gap: 6px; }
@@ -904,6 +916,7 @@
         }
     </style>
 </head>
+
 <body>
 
     <div class="background-photos-container" id="slideshow-bg"></div>
