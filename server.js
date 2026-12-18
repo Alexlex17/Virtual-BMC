@@ -14,11 +14,12 @@ const io = new Server(server, {
         origin: true,
         methods: ['GET', 'POST']
     },
-    pingTimeout: 60000,
-    pingInterval: 25000
+    pingTimeout: 30000,
+    pingInterval: 12000
 });
 
 const GRACE_PERIOD_MS = 90000; // 90 secondes avant suppression définitive
+const ENDED_ROOM_TTL_MS = 5 * 60 * 1000; // 5 minutes pour garder le classement après un refresh
 
 const candidatePhotosFolders = [
     path.join(__dirname, 'Public', 'Photos'),
@@ -78,10 +79,10 @@ app.post('/api/add-card', (req, res) => {
     }
     const success = addCard(type, text.trim());
     if (success) {
-        res.json({ 
-            success: true, 
-            countBlack: cardDatabase.blackCards.length, 
-            countWhite: cardDatabase.whiteCards.length 
+        res.json({
+            success: true,
+            countBlack: cardDatabase.blackCards.length,
+            countWhite: cardDatabase.whiteCards.length
         });
     } else {
         res.status(400).json({ error: 'La carte existe déjà ou type invalide' });
@@ -102,6 +103,14 @@ const rooms = {};
 function clearRoomMemory(roomCode) {
     const room = rooms[roomCode];
     if (!room) return;
+    if (room.endTimer) {
+        clearTimeout(room.endTimer);
+        room.endTimer = null;
+    }
+    if (room.cleanupTimer) {
+        clearTimeout(room.cleanupTimer);
+        room.cleanupTimer = null;
+    }
     room.players.forEach((player) => {
         if (player.disconnectTimer) clearTimeout(player.disconnectTimer);
         player.avatar = null;
@@ -178,10 +187,68 @@ function getSingleUniqueRandomWhiteCard(room) {
 
 function resolveFallbackJudge(room) {
     if (!room || !Array.isArray(room.players) || room.players.length === 0) return null;
-    if (room.host && room.players.some(p => p.socketId === room.host)) {
+    const connectedPlayers = room.players.filter(p => p.connected !== false);
+    const pool = connectedPlayers.length > 0 ? connectedPlayers : room.players;
+
+    if (room.host && pool.some(p => p.socketId === room.host)) {
         return room.host;
     }
-    return room.players[0].socketId;
+    return pool[0].socketId;
+}
+
+function remapPlayerSocket(room, player, newSocketId) {
+    const oldSocketId = player.socketId;
+    player.socketId = newSocketId;
+    player.connected = true;
+    player.away = false;
+
+    if (room.host === oldSocketId) room.host = newSocketId;
+    if (room.currentJudgeSocketId === oldSocketId) room.currentJudgeSocketId = newSocketId;
+    if (room.roundWinnerId === oldSocketId) room.roundWinnerId = newSocketId;
+    room.submittedCards.forEach((s) => {
+        if (s.playerSocketId === oldSocketId) s.playerSocketId = newSocketId;
+    });
+}
+
+function buildRanking(room) {
+    return [...room.players]
+        .map(p => ({
+            pseudo: p.pseudo,
+            score: Math.max(0, p.score)
+        }))
+        .sort((a, b) => b.score - a.score);
+}
+
+function serializePlayers(room) {
+    return room.players.map(pl => ({
+        pseudo: pl.pseudo,
+        avatar: pl.avatar,
+        socketId: pl.socketId,
+        playerId: pl.playerId,
+        score: pl.score,
+        connected: pl.connected !== false,
+        away: Boolean(pl.away)
+    }));
+}
+
+function emitFullSnapshot(targetSocket, roomCode, room) {
+    const isHost = room.host === targetSocket.id;
+    const players = serializePlayers(room);
+
+    targetSocket.emit('room-rejoined', {
+        roomCode,
+        isHost,
+        phase: room.phase,
+        ended: Boolean(room.ended),
+        ranking: room.finalRanking || null,
+        players
+    });
+
+    if (room.ended && room.finalRanking) {
+        targetSocket.emit('game-over', { ranking: room.finalRanking });
+    } else if (room.phase !== 'lobby') {
+        broadcastGameState(roomCode);
+    }
 }
 
 io.on('connection', (socket) => {
@@ -194,10 +261,14 @@ io.on('connection', (socket) => {
         do {
             roomCode = Math.floor(10000 + Math.random() * 90000).toString();
         } while (rooms[roomCode]);
-        
+
         rooms[roomCode] = {
             host: socket.id,
-            phase: 'lobby', 
+            phase: 'lobby',
+            ended: false,
+            endTimer: null,
+            cleanupTimer: null,
+            finalRanking: null,
             currentJudgeSocketId: null,
             currentBlackCard: '',
             submittedCards: [],
@@ -215,12 +286,14 @@ io.on('connection', (socket) => {
                 savedPlayerHand: [],
                 hasReplacedThisRound: false,
                 connected: true,
+                away: false,
                 disconnectTimer: null
             }]
         };
-        
+
+        socket.data.roomCode = roomCode;
         socket.join(roomCode);
-        socket.emit('room-created', { roomCode, players: rooms[roomCode].players });
+        socket.emit('room-created', { roomCode, players: serializePlayers(rooms[roomCode]) });
     });
 
     socket.on('join-room', ({ roomCode, pseudo, avatar, playerId }) => {
@@ -235,24 +308,16 @@ io.on('connection', (socket) => {
         if (existingPlayer) {
             if (!existingPlayer.connected || (playerId && existingPlayer.playerId === playerId)) {
                 if (existingPlayer.disconnectTimer) clearTimeout(existingPlayer.disconnectTimer);
-                const oldSocketId = existingPlayer.socketId;
-                existingPlayer.socketId = socket.id;
-                existingPlayer.connected = true;
+                remapPlayerSocket(room, existingPlayer, socket.id);
                 if (avatar) existingPlayer.avatar = avatar;
 
-                if (room.host === oldSocketId) room.host = socket.id;
-                if (room.currentJudgeSocketId === oldSocketId) room.currentJudgeSocketId = socket.id;
-                if (room.roundWinnerId === oldSocketId) room.roundWinnerId = socket.id;
-                room.submittedCards.forEach(s => {
-                    if (s.playerSocketId === oldSocketId) s.playerSocketId = socket.id;
-                });
-
+                socket.data.roomCode = roomCode;
                 socket.join(roomCode);
-                socket.emit('room-joined', { roomCode, players: room.players });
-                io.to(roomCode).emit('update-players', room.players);
-                if (room.phase !== 'lobby') {
-                    broadcastGameState(roomCode);
-                }
+
+                const playersPayload = serializePlayers(room);
+                socket.emit('room-joined', { roomCode, players: playersPayload, ended: room.ended });
+                io.to(roomCode).emit('update-players', playersPayload);
+                emitFullSnapshot(socket, roomCode, room);
                 return;
             }
             return socket.emit('error-msg', 'Ce pseudo est déjà utilisé dans ce salon !');
@@ -269,47 +334,91 @@ io.on('connection', (socket) => {
             savedPlayerHand: [],
             hasReplacedThisRound: false,
             connected: true,
+            away: false,
             disconnectTimer: null
         });
+
+        socket.data.roomCode = roomCode;
         socket.join(roomCode);
-        socket.emit('room-joined', { roomCode, players: room.players });
-        io.to(roomCode).emit('update-players', room.players);
+
+        const playersPayload = serializePlayers(room);
+        socket.emit('room-joined', { roomCode, players: playersPayload, ended: room.ended });
+        io.to(roomCode).emit('update-players', playersPayload);
+        if (room.ended && room.finalRanking) {
+            socket.emit('game-over', { ranking: room.finalRanking });
+        } else if (room.phase !== 'lobby') {
+            broadcastGameState(roomCode);
+        }
     });
 
     socket.on('rejoin-room', ({ roomCode, playerId, pseudo }) => {
         const room = rooms[roomCode];
-        if (!room) return;
+        if (!room) {
+            socket.emit('room-expired', { roomCode });
+            return;
+        }
 
         const cleanPseudo = pseudo ? pseudo.trim().toLowerCase() : null;
         const player = room.players.find(
             p => (playerId && p.playerId === playerId) || (cleanPseudo && p.cleanPseudo === cleanPseudo)
         );
-        if (!player) return;
+        if (!player) {
+            socket.emit('room-expired', { roomCode });
+            return;
+        }
 
         if (player.disconnectTimer) clearTimeout(player.disconnectTimer);
-        const oldSocketId = player.socketId;
-        player.socketId = socket.id;
-        player.connected = true;
+        remapPlayerSocket(room, player, socket.id);
 
-        if (room.host === oldSocketId) room.host = socket.id;
-        if (room.currentJudgeSocketId === oldSocketId) room.currentJudgeSocketId = socket.id;
-        if (room.roundWinnerId === oldSocketId) room.roundWinnerId = socket.id;
-        room.submittedCards.forEach(s => {
-            if (s.playerSocketId === oldSocketId) s.playerSocketId = socket.id;
-        });
-
+        socket.data.roomCode = roomCode;
         socket.join(roomCode);
-        io.to(roomCode).emit('update-players', room.players);
-        if (room.phase !== 'lobby') {
-            broadcastGameState(roomCode);
+
+        io.to(roomCode).emit('update-players', serializePlayers(room));
+        emitFullSnapshot(socket, roomCode, room);
+    });
+
+    socket.on('request-room-state', ({ roomCode, playerId }) => {
+        const code = roomCode || socket.data.roomCode;
+        const room = rooms[code];
+        if (!room) {
+            socket.emit('room-expired', { roomCode: code });
+            return;
         }
+
+        const player = room.players.find(p => p.socketId === socket.id || (playerId && p.playerId === playerId));
+        if (player) {
+            if (player.disconnectTimer) clearTimeout(player.disconnectTimer);
+            remapPlayerSocket(room, player, socket.id);
+        }
+
+        socket.data.roomCode = code;
+        socket.join(code);
+        emitFullSnapshot(socket, code, room);
+    });
+
+    socket.on('player-backgrounded', ({ roomCode, playerId }) => {
+        const code = roomCode || socket.data.roomCode;
+        const room = rooms[code];
+        if (!room) return;
+
+        const player = room.players.find(p => p.socketId === socket.id || (playerId && p.playerId === playerId));
+        if (!player) return;
+
+        player.away = true;
+        io.to(code).emit('update-players', serializePlayers(room));
     });
 
     socket.on('start-game', ({ roomCode }) => {
         const room = rooms[roomCode];
         if (!room || room.players.length === 0) return;
 
-        room.phase = 'reading'; 
+        if (room.cleanupTimer) {
+            clearTimeout(room.cleanupTimer);
+            room.cleanupTimer = null;
+        }
+        room.ended = false;
+        room.finalRanking = null;
+        room.phase = 'reading';
         room.currentBlackCard = getUniqueRandomBlackCard(room);
         room.submittedCards = [];
         room.roundWinnerId = null;
@@ -332,14 +441,14 @@ io.on('connection', (socket) => {
 
     socket.on('judge-show-black-card', ({ roomCode }) => {
         const room = rooms[roomCode];
-        if (!room) return;
+        if (!room || room.ended) return;
         room.phase = 'choices';
         broadcastGameState(roomCode);
     });
 
     socket.on('replace-card', ({ roomCode, cardText }) => {
         const room = rooms[roomCode];
-        if (!room || room.phase !== 'choices') return;
+        if (!room || room.ended || room.phase !== 'choices') return;
         if (socket.id === room.currentJudgeSocketId) return;
 
         const player = room.players.find(p => p.socketId === socket.id);
@@ -368,7 +477,7 @@ io.on('connection', (socket) => {
 
     socket.on('submit-card', ({ roomCode, cardText }) => {
         const room = rooms[roomCode];
-        if (!room) return;
+        if (!room || room.ended) return;
 
         const player = room.players.find(p => p.socketId === socket.id);
         if (!player) return;
@@ -388,8 +497,12 @@ io.on('connection', (socket) => {
             revealed: false
         });
 
-        const nonJudgeCount = room.players.length - 1;
-        if (room.submittedCards.length >= nonJudgeCount) {
+        const activeNonJudgeCount = room.players.filter(
+            p => p.socketId !== room.currentJudgeSocketId && p.connected !== false
+        ).length;
+        const requiredSubmissions = Math.max(1, activeNonJudgeCount);
+
+        if (room.submittedCards.length >= requiredSubmissions) {
             room.phase = 'judging';
         }
 
@@ -398,7 +511,7 @@ io.on('connection', (socket) => {
 
     socket.on('judge-reveal-card', ({ roomCode, cardIndex }) => {
         const room = rooms[roomCode];
-        if (!room || room.submittedCards[cardIndex] === undefined) return;
+        if (!room || room.ended || room.submittedCards[cardIndex] === undefined) return;
 
         room.submittedCards[cardIndex].revealed = true;
         broadcastGameState(roomCode);
@@ -406,7 +519,7 @@ io.on('connection', (socket) => {
 
     socket.on('judge-vote', ({ roomCode, cardIndex }) => {
         const room = rooms[roomCode];
-        if (!room) return;
+        if (!room || room.ended) return;
 
         const winningSubmission = room.submittedCards[cardIndex];
         if (!winningSubmission) return;
@@ -428,16 +541,16 @@ io.on('connection', (socket) => {
 
     socket.on('next-round', ({ roomCode }) => {
         const room = rooms[roomCode];
-        if (!room) return;
+        if (!room || room.ended) return;
 
         const oldJudgeSocketId = room.currentJudgeSocketId;
         const winningPlayerId = room.roundWinnerId;
 
-        if (winningPlayerId && room.players.some(p => p.socketId === winningPlayerId)) {
-            room.currentJudgeSocketId = winningPlayerId;
-        } else {
-            room.currentJudgeSocketId = resolveFallbackJudge(room);
-        }
+        const winningPlayer = winningPlayerId
+            ? room.players.find(p => p.socketId === winningPlayerId && p.connected !== false)
+            : null;
+
+        room.currentJudgeSocketId = winningPlayer ? winningPlayer.socketId : resolveFallbackJudge(room);
 
         room.currentBlackCard = getUniqueRandomBlackCard(room);
         room.submittedCards = [];
@@ -489,20 +602,27 @@ io.on('connection', (socket) => {
     });
 
     socket.on('end-game', ({ roomCode }) => {
-        const room = rooms[roomCode];
-        if (!room) return;
+        const code = roomCode || socket.data.roomCode;
+        const room = rooms[code];
+        if (!room || room.ended) return;
 
-        io.to(roomCode).emit('game-ending-countdown');
+        room.ended = true;
+        room.phase = 'ended';
+        room.finalRanking = buildRanking(room);
 
-        setTimeout(() => {
-            const ranking = [...room.players]
-                .map(p => ({
-                    pseudo: p.pseudo,
-                    score: Math.max(0, p.score)
-                }))
-                .sort((a, b) => b.score - a.score);
-            io.to(roomCode).emit('game-over', { ranking });
-            clearRoomMemory(roomCode);
+        io.to(code).emit('game-ending-countdown');
+        broadcastGameState(code);
+
+        if (room.endTimer) clearTimeout(room.endTimer);
+        room.endTimer = setTimeout(() => {
+            if (!rooms[code]) return;
+            const ranking = rooms[code].finalRanking || buildRanking(rooms[code]);
+            io.to(code).emit('game-over', { ranking });
+
+            if (rooms[code].cleanupTimer) clearTimeout(rooms[code].cleanupTimer);
+            rooms[code].cleanupTimer = setTimeout(() => {
+                clearRoomMemory(code);
+            }, ENDED_ROOM_TTL_MS);
         }, 3000);
     });
 
@@ -510,19 +630,24 @@ io.on('connection', (socket) => {
         const room = rooms[roomCode];
         if (!room) return;
 
-        if (!room.players.some(p => p.socketId === room.currentJudgeSocketId) && room.players.length > 0) {
+        const currentJudge = room.players.find(p => p.socketId === room.currentJudgeSocketId);
+        if ((!currentJudge || currentJudge.connected === false) && room.players.length > 0) {
             room.currentJudgeSocketId = resolveFallbackJudge(room);
         }
 
         const judgePlayer = room.players.find(pl => pl.socketId === room.currentJudgeSocketId);
         const judgeName = judgePlayer ? judgePlayer.pseudo : "Quelqu'un";
+        const playersPayload = serializePlayers(room);
 
         room.players.forEach((p) => {
+            if (p.connected === false) return;
             const isJudge = (p.socketId === room.currentJudgeSocketId);
 
             io.to(p.socketId).emit('update-game-state', {
                 roomCode: roomCode,
                 phase: room.phase,
+                ended: Boolean(room.ended),
+                ranking: room.finalRanking || null,
                 blackCard: room.currentBlackCard,
                 isJudge: isJudge,
                 judgeName: judgeName,
@@ -530,13 +655,7 @@ io.on('connection', (socket) => {
                 hasReplacedThisRound: Boolean(p.hasReplacedThisRound),
                 submittedCards: room.submittedCards,
                 roundWinnerId: room.roundWinnerId,
-                players: room.players.map(pl => ({
-                    pseudo: pl.pseudo,
-                    avatar: pl.avatar,
-                    socketId: pl.socketId,
-                    score: pl.score,
-                    connected: pl.connected !== false
-                }))
+                players: playersPayload
             });
         });
     }
@@ -549,12 +668,17 @@ io.on('connection', (socket) => {
             if (!leavingPlayer) continue;
 
             leavingPlayer.connected = false;
+            leavingPlayer.away = true;
             if (leavingPlayer.disconnectTimer) clearTimeout(leavingPlayer.disconnectTimer);
+
+            io.to(code).emit('update-players', serializePlayers(room));
 
             leavingPlayer.disconnectTimer = setTimeout(() => {
                 if (!rooms[code]) return;
                 const currentRoom = rooms[code];
-                const playerStillGone = currentRoom.players.find(p => p.socketId === leavingPlayer.socketId && !p.connected);
+                const playerStillGone = currentRoom.players.find(
+                    p => p.socketId === leavingPlayer.socketId && !p.connected
+                );
                 if (!playerStillGone) return;
 
                 playerStillGone.avatar = null;
@@ -564,13 +688,22 @@ io.on('connection', (socket) => {
                     clearRoomMemory(code);
                 } else {
                     if (currentRoom.host === playerStillGone.socketId) {
-                        currentRoom.host = currentRoom.players[0].socketId;
+                        const nextConnected = currentRoom.players.find(p => p.connected !== false);
+                        currentRoom.host = (nextConnected || currentRoom.players[0]).socketId;
                     }
                     if (currentRoom.currentJudgeSocketId === playerStillGone.socketId) {
                         currentRoom.currentJudgeSocketId = resolveFallbackJudge(currentRoom);
                     }
-                    io.to(code).emit('update-players', currentRoom.players);
-                    broadcastGameState(code);
+                    io.to(code).emit('update-players', serializePlayers(currentRoom));
+                    if (!currentRoom.ended && currentRoom.phase !== 'lobby') {
+                        const activeNonJudgeCount = currentRoom.players.filter(
+                            p => p.socketId !== currentRoom.currentJudgeSocketId && p.connected !== false
+                        ).length;
+                        if (currentRoom.phase === 'choices' && currentRoom.submittedCards.length >= Math.max(1, activeNonJudgeCount)) {
+                            currentRoom.phase = 'judging';
+                        }
+                        broadcastGameState(code);
+                    }
                 }
             }, GRACE_PERIOD_MS);
         }
