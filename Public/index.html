@@ -11,7 +11,7 @@
     <title>BLANC MANGER CACA</title>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 
-    <style>
+        <style>
         * {
             box-sizing: border-box;
             margin: 0;
@@ -31,11 +31,7 @@
         }
 
         body.in-game-mode {
-            background-color: #0b0b0b !important;
-        }
-
-        body.in-game-mode .background-photos-container {
-            display: none !important;
+            background-color: rgba(11, 11, 11, 0.65) !important;
         }
 
         .background-photos-container {
@@ -58,11 +54,11 @@
             height: 100%;
             object-fit: cover;
             opacity: 0;
-            transition: opacity 5s ease-in-out;
+            transition: opacity 2.2s ease-in-out;
         }
 
         .bg-slide.active {
-            opacity: 0.15;
+            opacity: 0.22;
         }
 
         .navbar {
@@ -385,7 +381,7 @@
             left: 0;
             width: 100vw;
             height: 100vh;
-            background: rgba(0, 0, 0, 0.92);
+            background: rgba(0, 0, 0, 0.86);
             backdrop-filter: blur(6px);
             display: flex;
             justify-content: center;
@@ -460,8 +456,8 @@
             overflow: hidden;
             border: 1px solid #333;
         }
-        .btn-group button { 
-            flex: 1; 
+        .btn-group button {
+            flex: 1;
             border-radius: 0 !important;
             border: none !important;
             background: #222;
@@ -649,7 +645,7 @@
             left: 0;
             width: 100vw;
             height: 100dvh;
-            background-color: #0b0b0b;
+            background-color: rgba(11, 11, 11, 0.76);
             z-index: 90;
             display: none;
             flex-direction: column;
@@ -716,15 +712,15 @@
             flex-shrink: 0;
         }
 
-        .black-card-display span { 
-            font-size: 10px; 
-            font-weight: 700; 
-            color: #888; 
-            letter-spacing: 1px; 
+        .black-card-display span {
+            font-size: 10px;
+            font-weight: 700;
+            color: #888;
+            letter-spacing: 1px;
             text-align: center;
             margin-bottom: 0;
         }
-        
+
         .black-card-display p {
             font-size: 18px;
             font-weight: 800;
@@ -895,7 +891,7 @@
             .hero-visual { display: none; }
             .rules-section { padding: 20px 16px; }
             .rules-grid { grid-template-columns: 1fr; }
-            
+
             #game-screen { padding: 12px 12px 14px; }
             .game-header { padding: 0 44px; gap: 8px; }
             .online-players-bar { width: 100%; max-width: 100%; justify-content: center; }
@@ -906,7 +902,7 @@
             .submitted-cards-container { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
             .submitted-card { width: 100%; min-height: 85px; padding: 10px 10px 8px; font-size: 12px; justify-content: center; align-items: center; text-align: center; }
         }
-</style>
+    </style>
 </head>
 <body>
 
@@ -1036,18 +1032,19 @@
     </div>
 
     <!-- Salon d'attente (Lobby) -->
-    <div id="lobby-screen" class="modal-overlay" style="display:none;">
-        <div class="modal-card">
-            <h2>Salon : <span id="display-room-code" style="color:#ccff00;"></span></h2>
-            <h3 style="font-size:14px; color:#aaa;">Joueurs en ligne :</h3>
+       <div id="lobby-screen" class="modal-overlay" style="display: none; background: rgba(11, 11, 11, 0.72);">
+        <div class="modal-card" style="max-width: 480px;">
+            <div style="font-size: 12px; color: #9e9e9e; text-transform: uppercase; letter-spacing: 1px;">Code du salon</div>
+            <div id="display-room-code" style="font-size: 36px; font-weight: 800; color: #ccff00; letter-spacing: 4px; margin: 6px 0 14px;">------</div>
+            <div style="font-size: 13px; color: #a0a0a0; text-align: left;">Joueurs connectés :</div>
             <ul id="players-list"></ul>
-            <button type="button" id="start-game-btn" class="btn-yellow" style="display:none; width:100%; margin-top:15px;">Commencer la partie</button>
-            <button type="button" id="leave-lobby-btn" class="link-btn" style="color:#ff4d4d; text-decoration:none; margin-top:12px;">Quitter le salon</button>
+            <button id="start-game-btn" class="btn-yellow" style="width: 100%; display: none; margin-top: 12px;">Lancer la partie</button>
+            <button id="leave-lobby-btn" class="link-btn" style="width: 100%;">Quitter le salon</button>
         </div>
     </div>
 
     <!-- ÉCRAN DE JEU (Plateau figé sans scroll) -->
-    <div id="game-screen">
+        <div id="game-screen">
         <button type="button" class="burger-btn" id="game-burger-btn" aria-label="Menu">
             <span></span>
             <span></span>
@@ -1061,13 +1058,13 @@
                     <span class="logo-white">BLANC MANGER</span> <span class="logo-green">CACA</span>
                 </div>
             </div>
-            
-            <div class="online-players-bar" id="online-players-bar"></div>
-        </div>
-            <div class="turn-indicator" id="turn-indicator-text" style="margin: 8px auto 0;"></div>
-            <div class="turn-indicator" id="round-outcome-text" style="margin: 30px auto 4px; min-height: 20px;"></div>
 
-            <div class="game-main-area">
+            <div class="online-players-bar" id="online-players-bar"></div>
+            <div class="turn-indicator" id="turn-indicator-text" style="margin: 4px auto 0;"></div>
+            <div class="turn-indicator" id="round-outcome-text" style="margin: 4px auto 0; min-height: 20px;"></div>
+        </div>
+
+        <div class="game-main-area">
             <div class="black-card-display">
                 <span class="card-type">PHRASE</span>
                 <p id="current-black-card-text">Chargement de la phrase...</p>
@@ -1092,14 +1089,48 @@
         </div>
     </div>
 
+
     <!-- MODAL DE COMPTE À REBOURS DE FIN DE PARTIE -->
-    <div id="countdown-modal" class="modal-overlay" style="display:none;">
-        <div class="modal-card">
-            <h2 style="color:#ff4d4d;">Fin de partie imminente !</h2>
-            <p style="font-size: 60px; font-weight: 800; color: #ccff00; margin: 20px 0;" id="countdown-number">3</p>
-            <p style="color: #aaa;">Calcul des scores et du classement...</p>
+    <    <div id="countdown-modal" class="modal-overlay" style="display: none; z-index: 200;">
+        <div class="modal-card" style="max-width: 340px;">
+            <div style="font-size: 13px; color: #a0a0a0; text-transform: uppercase; letter-spacing: 1px;">Fin de la partie dans</div>
+            <div id="countdown-number" style="font-size: 64px; font-weight: 800; color: #ccff00; margin: 12px 0;">3</div>
         </div>
     </div>
+
+    <div id="ranking-modal" class="modal-overlay" style="display: none; z-index: 210;">
+        <div class="modal-card" style="max-width: 460px;">
+            <h2>Classement final</h2>
+            <ul id="ranking-list" style="list-style: none; margin: 16px 0; text-align: left;"></ul>
+            <button type="button" class="btn-yellow" style="width: 100%;" onclick="clearRoomSession(); window.location.reload();">Retour à l'accueil</button>
+        </div>
+    </div>
+
+    <div id="cards-modal" class="modal-overlay" style="display: none; z-index: 180;">
+        <div class="modal-card" style="max-width: 480px;">
+            <h2>Ajouter une carte</h2>
+            <select id="card-type-select">
+                <option value="black">Carte noire (phrase à trous)</option>
+                <option value="white">Carte blanche (réponse)</option>
+            </select>
+            <textarea id="card-text-input" rows="3" placeholder="Écris ta phrase ou ta réponse..."></textarea>
+            <div id="cards-counter" style="font-size: 12px; color: #9e9e9e; margin: 6px 0 10px;"></div>
+            <button type="button" id="save-card-btn" class="btn-yellow" style="width: 100%;">Enregistrer</button>
+            <div id="card-feedback" style="font-size: 13px; color: #ccff00; margin-top: 10px; min-height: 18px;"></div>
+            <button type="button" id="close-cards-modal" class="link-btn" style="width: 100%;">Fermer</button>
+        </div>
+    </div>
+
+    <div id="burger-notice-modal" class="modal-overlay" style="display: none; z-index: 190;">
+        <div class="modal-card" style="max-width: 400px;">
+            <h2>Infos partie</h2>
+            <p style="color: #a0a0a0; font-size: 14px; line-height: 1.5; margin-bottom: 18px;">
+                Le diaporama tourne en fond sur tous les écrans et un refresh recharge l'état de la partie tant que le salon est actif sur Render.
+            </p>
+            <button type="button" id="close-burger-notice" class="btn-yellow" style="width: 100%;">OK</button>
+        </div>
+    </div>
+
 
     <!-- MODAL DU CLASSEMENT FINAL -->
     <div id="ranking-modal" class="modal-overlay" style="display:none;">
