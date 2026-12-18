@@ -30,7 +30,13 @@ const candidatePhotosFolders = [
 const photosFolder = candidatePhotosFolders.find(folder => fs.existsSync(folder)) || candidatePhotosFolders[0];
 
 if (fs.existsSync(photosFolder)) {
-    app.use('/photos', express.static(photosFolder));
+    app.use(
+  '/photos',
+  express.static(path.join(__dirname, 'Public', 'Photos'), {
+    maxAge: '7d',
+    etag: true,
+  })
+);
 }
 
 const upload = multer({
