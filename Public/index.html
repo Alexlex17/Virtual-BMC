@@ -1140,8 +1140,8 @@
             <button type="button" class="btn-yellow" style="width:100%;" onclick="window.location.reload();">Retour à l'accueil</button>
         </div>
     </div>
-
-        <script src="/socket.io/socket.io.js"></script>
+    
+    <script src="/socket.io/socket.io.js"></script>
     <script>
         const SESSION_KEY = 'bmc_session_v1';
         const socket = io({
@@ -1152,6 +1152,15 @@
             reconnectionDelayMax: 5000,
             timeout: 20000
         });
+
+        function shuffleArray(list) {
+            const arr = [...list];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
 
         function readSession() {
             try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
@@ -1247,8 +1256,47 @@
         let pendingMinusOneIndex = null;
         let justReplacedCardIndex = null;
         let countdownTimer = null;
+        let slideshowInterval = null;
+        let slideshowInitialized = false;
         let lastSyncAt = 0;
         const animatedCardKeys = new Set();
+
+        async function initGlobalSlideshow() {
+            if (slideshowInitialized) return;
+            const bgContainer = document.getElementById('slideshow-bg');
+            if (!bgContainer) return;
+
+            try {
+                const res = await fetch('/api/photos');
+                const photos = await res.json();
+                if (!Array.isArray(photos) || photos.length === 0) return;
+
+                const randomized = shuffleArray(photos);
+                bgContainer.innerHTML = '';
+                randomized.forEach((photo, index) => {
+                    const img = document.createElement('img');
+                    img.src = `/photos/${encodeURIComponent(photo)}`;
+                    img.className = `bg-slide ${index === 0 ? 'active' : ''}`;
+                    img.decoding = 'async';
+                    bgContainer.appendChild(img);
+                });
+
+                slideshowInitialized = true;
+                const slides = bgContainer.querySelectorAll('.bg-slide');
+                if (slides.length > 1) {
+                    let currentSlide = 0;
+                    if (slideshowInterval) clearInterval(slideshowInterval);
+                    slideshowInterval = setInterval(() => {
+                        if (document.visibilityState !== 'visible') return;
+                        slides[currentSlide].classList.remove('active');
+                        currentSlide = (currentSlide + 1) % slides.length;
+                        slides[currentSlide].classList.add('active');
+                    }, 15000);
+                }
+            } catch (e) {
+                console.error('Erreur de chargement des photos de fond', e);
+            }
+        }
 
         function syncWithServer(force = false) {
             const s = readSession();
@@ -1270,34 +1318,7 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             getOrCreatePlayerId();
-            const bgContainer = document.getElementById('slideshow-bg');
-            try {
-                const res = await fetch('/api/photos');
-                const photos = await res.json();
-                if (photos && photos.length > 0 && bgContainer) {
-                    bgContainer.innerHTML = '';
-                    photos.forEach((photo, index) => {
-                        const img = document.createElement('img');
-                        img.src = `/photos/${photo}`;
-                        img.className = `bg-slide ${index === 0 ? 'active' : ''}`;
-                        bgContainer.appendChild(img);
-                    });
-
-                    const slides = bgContainer.querySelectorAll('.bg-slide');
-                    if (slides.length > 1) {
-                        let currentSlide = 0;
-                        setInterval(() => {
-                            if (document.visibilityState !== 'visible') return;
-                            slides[currentSlide].classList.remove('active');
-                            currentSlide = (currentSlide + 1) % slides.length;
-                            slides[currentSlide].classList.add('active');
-                        }, 40000);
-                    }
-                }
-            } catch (e) {
-                console.error('Erreur de chargement des photos de fond', e);
-            }
-
+            await initGlobalSlideshow();
             const s = readSession();
             if (s?.pseudo && pseudoInput) pseudoInput.value = s.pseudo;
             if (s?.roomCode && s?.playerId) syncWithServer(true);
@@ -1315,7 +1336,7 @@
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') syncWithServer(true);
         });
-        window.addEventListener('pageshow', () => syncWithServer(true));
+        window.addEventListener('pageshow', () => setTimeout(() => syncWithServer(true), 200));
         window.addEventListener('online', () => syncWithServer(true));
         window.addEventListener('pagehide', () => {
             const s = readSession();
@@ -1337,13 +1358,14 @@
             endGameBtn.addEventListener('click', () => {
                 if (confirm('Voulez-vous vraiment arrêter la partie pour tout le monde ?')) {
                     const code = currentRoomCode || readSession()?.roomCode;
-                    socket.emit('end-game', { roomCode: code });
+                    if (code) socket.emit('end-game', { roomCode: code });
                 }
             });
         }
         if (nextRoundBtn) {
             nextRoundBtn.addEventListener('click', () => {
-                socket.emit('next-round', { roomCode: currentRoomCode || readSession()?.roomCode });
+                const code = currentRoomCode || readSession()?.roomCode;
+                if (code) socket.emit('next-round', { roomCode: code });
             });
         }
 
@@ -1462,7 +1484,7 @@
             else socket.emit('join-room', { roomCode, pseudo, avatar: avatarFilename, playerId });
         }
 
-              socket.on('room-created', ({ roomCode, players }) => {
+        socket.on('room-created', ({ roomCode, players }) => {
             const pseudo = currentPseudo || readSession()?.pseudo || '';
             saveSession({ roomCode, pseudo, isHost: true });
             enterLobby(roomCode, players, true);
@@ -1471,9 +1493,7 @@
             const pseudo = currentPseudo || readSession()?.pseudo || '';
             saveSession({ roomCode, pseudo, isHost: false });
             enterLobby(roomCode, players, false);
-            if (ended) {
-                socket.emit('request-room-state', { roomCode, playerId: getOrCreatePlayerId() });
-            }
+            if (ended) socket.emit('request-room-state', { roomCode, playerId: getOrCreatePlayerId() });
         });
         socket.on('room-rejoined', ({ roomCode, isHost, phase, ended, ranking, players }) => {
             const resolvedHost = typeof isHost === 'boolean' ? isHost : Boolean(readSession()?.isHost);
@@ -1487,19 +1507,21 @@
                 renderGameOverRanking(ranking || []);
                 return;
             }
-
             modalContainer.style.display = 'none';
             rankingModal.style.display = 'none';
             if (phase === 'lobby') {
+                document.body.classList.remove('in-game-mode');
                 gameScreen.style.display = 'none';
                 lobbyScreen.style.display = 'flex';
             } else {
+                document.body.classList.add('in-game-mode');
                 lobbyScreen.style.display = 'none';
                 gameScreen.style.display = 'flex';
             }
         });
         socket.on('room-expired', () => {
             clearRoomSession();
+            document.body.classList.remove('in-game-mode');
             lobbyScreen.style.display = 'none';
             gameScreen.style.display = 'none';
         });
@@ -1509,6 +1531,7 @@
         function enterLobby(roomCode, players, isHost) {
             const resolvedHost = typeof isHost === 'boolean' ? isHost : Boolean(readSession()?.isHost);
             currentRoomCode = roomCode;
+            document.body.classList.remove('in-game-mode');
             modalContainer.style.display = 'none';
             gameScreen.style.display = 'none';
             rankingModal.style.display = 'none';
@@ -1520,7 +1543,7 @@
 
         function updatePlayersList(players) {
             playersList.innerHTML = '';
-            players.forEach(p => {
+            (players || []).forEach(p => {
                 const li = document.createElement('li');
                 const pauseLabel = p.connected === false || p.away ? ' (en pause)' : '';
                 if (p.avatar) {
@@ -1540,6 +1563,7 @@
         }
 
         socket.on('game-started-broadcast', () => {
+            document.body.classList.add('in-game-mode');
             lobbyScreen.style.display = 'none';
             modalContainer.style.display = 'none';
             gameScreen.style.display = 'flex';
@@ -1572,11 +1596,13 @@
         socket.on('update-game-state', (gameState) => updateGameUI(gameState));
 
         function updateGameUI(state) {
+            if (!state) return;
             if (state.roomCode) {
                 currentRoomCode = state.roomCode;
                 saveSession({ roomCode: state.roomCode });
             }
             if (state.phase && state.phase !== 'lobby' && !state.ended) {
+                document.body.classList.add('in-game-mode');
                 lobbyScreen.style.display = 'none';
                 modalContainer.style.display = 'none';
                 gameScreen.style.display = 'flex';
@@ -1591,7 +1617,7 @@
                 if (!hasSubmittedServer) hasSubmittedThisRound = false;
             }
 
-            updateOnlineBar(state.players, state.roundWinnerId, state.phase, state.currentJudgeSocketId, state.submittedCards || []);
+            updateOnlineBar(state.players, state.roundWinnerId, state.phase);
 
             const isJudge = typeof state.isJudge === 'boolean' ? state.isJudge : state.currentJudgeSocketId === socket.id;
             const currentJudge = Array.isArray(state.players) ? state.players.find(p => p.socketId === state.currentJudgeSocketId) : null;
@@ -1682,7 +1708,8 @@
             } else if (state.phase === 'judging' || state.phase === 'round-ended') {
                 playerHandSection.style.display = 'none';
                 judgingSection.style.display = 'block';
-                const allRevealed = state.submittedCards.length > 0 && state.submittedCards.every(item => item.revealed);
+                const submissions = Array.isArray(state.submittedCards) ? state.submittedCards : [];
+                const allRevealed = submissions.length > 0 && submissions.every(item => item.revealed);
 
                 if (state.phase === 'round-ended') {
                     judgingInstruction.textContent = 'Résultat du vote :';
@@ -1695,7 +1722,7 @@
                 }
 
                 submittedCardsGrid.innerHTML = '';
-                state.submittedCards.forEach((item, index) => {
+                submissions.forEach((item, index) => {
                     const cardEl = document.createElement('div');
                     cardEl.className = 'submitted-card';
                     if (!item.revealed && state.phase !== 'round-ended') {
